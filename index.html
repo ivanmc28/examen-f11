@@ -306,7 +306,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261118-112508';
+const APP_VERSION = '20261204-165032';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -586,12 +586,12 @@ function renderConfig(errorMsg){
     });
   });
 
-  document.getElementById('btnGenerar').addEventListener('click', onGenerarClick);
-  document.getElementById('btnSimulacro').addEventListener('click', onSimulacroClick);
+  document.getElementById('btnGenerar').addEventListener('click', e=>siNoHayPausado(e.currentTarget, onGenerarClick));
+  document.getElementById('btnSimulacro').addEventListener('click', e=>siNoHayPausado(e.currentTarget, onSimulacroClick));
   document.getElementById('btnVerHistorial').addEventListener('click', renderHistorial);
   document.getElementById('btnVerCobertura').addEventListener('click', renderCobertura);
-  document.getElementById('btnRepasarFalladasAcum').addEventListener('click', ()=>{
-    generarExamenDesdeIds(falladasParaRepasar(), false);
+  document.getElementById('btnRepasarFalladasAcum').addEventListener('click', e=>{
+    siNoHayPausado(e.currentTarget, ()=>generarExamenDesdeIds(falladasParaRepasar(), false));
   });
   document.getElementById('btnVerMarcadas').addEventListener('click', renderMarcadas);
   document.getElementById('btnVerReportes').addEventListener('click', renderReportes);
@@ -742,7 +742,7 @@ function renderHistorial(){
   document.getElementById('btnVolverConfig').addEventListener('click', ()=>renderConfig());
   const btnBorrarHist = document.getElementById('btnBorrarHistorial');
   btnBorrarHist.addEventListener('click', ()=>{
-    confirmarEnPantalla(btnBorrarHist, '¿Borrar todo el historial de exámenes guardado en este navegador? No se puede deshacer.', 'SÍ, BORRAR HISTORIAL', ()=>{
+    confirmarEnPantalla(btnBorrarHist, '¿Borrar todo el historial de exámenes' + (getUsuario() ? ' de este navegador y de tu cuenta' : ' guardado en este navegador') + '? No se puede deshacer.', 'SÍ, BORRAR HISTORIAL', ()=>{
       clearHistorial();
       renderHistorial();
     });
@@ -829,7 +829,7 @@ function renderMarcadas(){
     });
   });
   const btnPracticar = document.getElementById('btnPracticarMarcadas');
-  if(btnPracticar) btnPracticar.addEventListener('click', ()=>{ generarExamenDesdeIds(getMarcadas(), false); });
+  if(btnPracticar) btnPracticar.addEventListener('click', ()=>siNoHayPausado(btnPracticar, ()=>generarExamenDesdeIds(getMarcadas(), false)));
   app.querySelectorAll('[data-desmarcar]').forEach(btn=>{
     btn.addEventListener('click', ()=>{ toggleMarcada(btn.dataset.desmarcar); renderMarcadas(); });
   });
@@ -1086,11 +1086,12 @@ function renderBuscador(){
     renderBuscador();
   });
   document.getElementById('btnVolverConfig').addEventListener('click', () => renderConfig());
-  document.getElementById('btnPracticarBusqueda').addEventListener('click', () => {
+  document.getElementById('btnPracticarBusqueda').addEventListener('click', e => {
+    const btn = e.currentTarget;
     let ids = busq.resultados.map(q => q.id);
     if(ids.length === 0){ avisoEnPantalla('No hay resultados que practicar. Escribe algo o elige algún filtro.'); return; }
     if(ids.length > BUSQ_PRACTICA) ids = ids.sort(() => Math.random() - 0.5).slice(0, BUSQ_PRACTICA);
-    generarExamenDesdeIds(ids, false);
+    siNoHayPausado(btn, ()=>generarExamenDesdeIds(ids, false));
   });
   pintarResultadosBuscador();
   input.focus();
@@ -1175,9 +1176,23 @@ function avisoEnPantalla(texto, textoBoton, alCerrar){
   document.getElementById('btnAvisoOk').addEventListener('click', cerrar);
 }
 
-function getHistorial(){ return leerJSON('f11_historial', []); }
+// El historial puede venir de la nube: se dejan solo los tipos esperados antes de pintarlo.
+function textoSeguro(s){ return String(s).replace(/[<>"'&]/g, ''); }
+function numeroSeguro(n){ const x = Number(n); return isFinite(x) ? x : 0; }
+function getHistorial(){
+  const h = leerJSON('f11_historial', []);
+  return (Array.isArray(h) ? h : []).filter(e => e && typeof e === 'object').map(e => {
+    const reglas = {};
+    Object.entries(e.statsPorRegla || {}).forEach(([r, s]) => { reglas[textoSeguro(r)] = {ok: numeroSeguro(s && s.ok), total: numeroSeguro(s && s.total)}; });
+    const limpio = Object.assign({}, e, {fecha: textoSeguro(e.fecha), statsPorRegla: reglas});
+    ['pct','total','aciertos','errores','sinResponder'].forEach(k => { if(k in e) limpio[k] = numeroSeguro(e[k]); });
+    if(typeof e.pct === 'string' && isFinite(Number(e.pct))) limpio.pct = e.pct;
+    return limpio;
+  });
+}
 function addHistorial(entry){ const h = getHistorial(); h.push(entry); guardarJSON('f11_historial', h); }
-function clearHistorial(){ guardarJSON('f11_historial', []); }
+// Se guarda cuándo se borró para que la fusión con la nube no recupere lo anterior.
+function clearHistorial(){ guardarJSON('f11_historial_borrado', Date.now()); guardarJSON('f11_historial', []); }
 
 function getFalladas(){ return leerJSON('f11_falladas', []).filter(id => !!BANCO_POR_ID[id]); }
 function setFalladasArr(arr){ guardarJSON('f11_falladas', arr); }
@@ -1218,7 +1233,7 @@ function falladasParaRepasar(){
     .sort((x, y) => (y.toca - x.toca) || ((y.r.f || 1) - (x.r.f || 1)) || ((x.r.t || 0) - (y.r.t || 0)))
     .slice(0, MAX_REPASO).map(x => x.id);
 }
-function textoAciertosRepaso(id){ const r = getRepaso()[id]; return (r && r.a ? r.a : 0) + '/' + ACIERTOS_PARA_SALIR + ' aciertos'; }
+function textoAciertosRepaso(id){ const r = getRepaso()[id]; return numeroSeguro(r && r.a) + '/' + ACIERTOS_PARA_SALIR + ' aciertos'; }
 
 function getMarcadas(){ return leerJSON('f11_marcadas', []).filter(id => !!BANCO_POR_ID[id]); }
 function esMarcada(id){ return getMarcadas().includes(id); }
@@ -1245,7 +1260,11 @@ function getReportes(){ const r = leerJSON('f11_reportes', {}); return (r && typ
 function reporteDe(id){ const r = getReportes()[id]; return r && !r.borrado ? r : null; }
 function listaReportes(){
   const r = getReportes();
-  return Object.keys(r).filter(id => !r[id].borrado).map(id => Object.assign({id}, r[id])).sort((a, b) => b.t - a.t);
+  const motivos = MOTIVOS_REPORTE.map(x => x[0]);
+  // pueden venir de la nube: solo identificadores y motivos conocidos
+  return Object.keys(r).filter(id => /^[A-Za-z0-9_-]+$/.test(id) && r[id] && !r[id].borrado)
+    .map(id => Object.assign({}, r[id], {id: id, m: (Array.isArray(r[id].m) ? r[id].m : []).filter(k => motivos.indexOf(k) !== -1), t: numeroSeguro(r[id].t)}))
+    .sort((a, b) => b.t - a.t);
 }
 function guardarReporte(id, datos){ const r = getReportes(); r[id] = Object.assign(datos, {t: Date.now()}); guardarJSON('f11_reportes', r); encolarBuzon(id, r[id]); }
 
@@ -1265,9 +1284,9 @@ function idDispositivo(){
 }
 function encolarBuzon(id, rep){
   if(!urlBuzon()) return;
-  const u = getUsuario() || idDispositivo();
+  // El buzón es común: no se manda el nombre de usuario, solo un identificador al azar del dispositivo
   const pend = leerJSON('f11_buzon_pendientes', {});
-  pend[u + '|' + id] = Object.assign({u: u, id: id}, rep);
+  pend[idDispositivo() + '|' + id] = Object.assign({id: id}, rep);
   try{ localStorage.setItem('f11_buzon_pendientes', JSON.stringify(pend)); }catch(e){}
   enviarBuzon();
 }
@@ -1286,7 +1305,12 @@ async function enviarBuzon(){
       const etag = r.headers.get('ETag');
       const doc = await r.json();
       const lista = doc && doc.datos ? JSON.parse(doc.datos) : {};
-      claves.forEach(k=>{ if(!lista[k] || (lista[k].t || 0) < pend[k].t) lista[k] = pend[k]; });
+      claves.forEach(k=>{
+        // los encolados por versiones anteriores llevaban el usuario en la clave y en «u»: se quitan al enviar
+        const limpio = Object.assign({}, pend[k]); delete limpio.u;
+        const destino = idDispositivo() + '|' + limpio.id;
+        if(!lista[destino] || (lista[destino].t || 0) < limpio.t) lista[destino] = limpio;
+      });
       const w = await fetch(urlBuzon(), {method:'PUT', headers:{'Content-Type':'application/json', 'if-match': etag},
         body: JSON.stringify({actualizado: Date.now(), datos: JSON.stringify(lista)})});
       if(w.status === 412) continue;             // otro lo cambió entre medias: leer de nuevo
@@ -1522,21 +1546,54 @@ function guardarProgreso(){
     guardadoEn: new Date().toISOString()
   });
 }
+function siNoHayPausado(btn, seguir){
+  if(!hayProgresoGuardado()){ seguir(); return; }
+  confirmarEnPantalla(btn, 'Tienes un examen sin terminar. Si empiezas otro, se pierde.', 'SÍ, EMPEZAR OTRO', seguir);
+}
 function hayProgresoGuardado(){
   const p = leerJSON(CLAVE_PROGRESO, null);
   return !!(p && p.examen && p.examen.length > 0);
 }
+// Del progreso guardado (que puede venir de la nube) solo se aprovechan los IDs, el orden de las opciones y
+// las respuestas: los textos salen siempre del banco. Las preguntas que ya no existen se saltan.
+function reconstruirProgreso(p){
+  const campos = ['respuestas','comprobadas','restante','finTiempo','bloqueadas'];
+  const out = {examen: [], actual: 0};
+  campos.forEach(c => out[c] = {});
+  p.examen.forEach((g, i) => {
+    const q = g && BANCO_POR_ID[g.id];
+    if(!q) return;
+    const textos = ['A','B','C'].map(l => q.opciones[l]);
+    const guardados = ['A','B','C'].map(l => g.opciones && g.opciones[l]);
+    // si la pregunta ha cambiado en el banco, se vuelve a barajar y se olvida lo contestado
+    const igual = textos.every(t => guardados.indexOf(t) !== -1) && guardados.every(t => textos.indexOf(t) !== -1);
+    const j = out.examen.length;
+    out.examen.push(igual ? Object.assign({}, q, {opciones: {A: guardados[0], B: guardados[1], C: guardados[2]}, correctaTexto: q.opciones[q.correcta]}) : barajarOpciones(q));
+    if(i === p.actual) out.actual = j;
+    campos.forEach(c => {
+      const v = p[c] && p[c][i];
+      if(v === undefined || v === null) return;
+      if((c === 'respuestas' || c === 'comprobadas') && !igual) return;
+      if(c === 'respuestas'){ if(['A','B','C'].indexOf(v) !== -1) out[c][j] = v; }
+      else if(c === 'restante' || c === 'finTiempo') out[c][j] = numeroSeguro(v);
+      else out[c][j] = !!v;
+    });
+  });
+  return out;
+}
 function continuarProgreso(){
   const p = leerJSON(CLAVE_PROGRESO, null);
-  if(!p || !p.examen || p.examen.length === 0) return false;
-  state.examen = p.examen;
-  state.respuestas = p.respuestas || {};
-  state.comprobadas = p.comprobadas || {};
-  state.actual = p.actual || 0;
+  if(!p || !Array.isArray(p.examen) || p.examen.length === 0) return false;
+  const r = reconstruirProgreso(p);
+  if(r.examen.length === 0){ borrarProgreso(); renderConfig(); return false; }
+  state.examen = r.examen;
+  state.respuestas = r.respuestas;
+  state.comprobadas = r.comprobadas;
+  state.actual = r.actual;
   state.config = p.config || {modoExamen:false};
-  state.restante = p.restante || {};
-  state.finTiempo = p.finTiempo || {};
-  state.bloqueadas = p.bloqueadas || {};
+  state.restante = r.restante;
+  state.finTiempo = r.finTiempo;
+  state.bloqueadas = r.bloqueadas;
   state.ultimaConfig = p.ultimaConfig || null;
   state.finalizado = false;
   renderPregunta();
@@ -1796,6 +1853,7 @@ function nuevoExamenMismaConfig(){
 }
 
 // ---------- PANTALLA DE PREGUNTA ----------
+let _preguntaPintada = '';
 function renderPregunta(){
   if(state.config && state.config.modoFlashcard){ renderFlashcardPregunta(); return; }
   const total = state.examen.length;
@@ -1853,7 +1911,6 @@ function renderPregunta(){
       ${opcionesHtml}
       ${!modoExamen ? `<button class="btn-primary" id="btnComprobar" style="margin-top:10px;" ${seleccionActual===undefined ? 'disabled':''}>COMPROBAR RESPUESTA</button>` : ''}
       ${explicacionHtml}
-      <div class="progress-grid">${gridBotones}</div>
       <div class="nav-buttons">
         <div>
           ${modoExamen ? '' : `<button class="btn-outline" id="btnAnterior" ${idx===0?'disabled':''}>◀ ANTERIOR</button>`}
@@ -1861,9 +1918,18 @@ function renderPregunta(){
         </div>
         <button class="btn-danger" id="btnFinalizar">FINALIZAR EXAMEN</button>
       </div>
+      <div class="progress-grid">${gridBotones}</div>
       <button type="button" class="btn-outline" id="btnPausar" style="width:100%;margin-top:10px;">⏸ PAUSAR Y SALIR (podrás continuar después)</button>
     </div>
   `;
+
+  // al cambiar de pregunta se vuelve arriba (no al marcar una opción, para no mover la pantalla)
+  const clavePregunta = idx + '|' + q.id;
+  if(clavePregunta !== _preguntaPintada){
+    _preguntaPintada = clavePregunta;
+    const card = app.firstElementChild;
+    if(card && card.getBoundingClientRect().top < 0) card.scrollIntoView({block:'start'});
+  }
 
   app.querySelectorAll('.opcion').forEach(btn=>{
     btn.addEventListener('click', ()=>{
@@ -2299,7 +2365,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
 // mayúsculas de minúsculas) es la clave de la cuenta. Pega abajo la URL de tu base de datos, sin barra final.
 // Si se deja vacía, la app funciona igual pero sin cuentas.
 var SYNC_URL = 'https://f11-examen-default-rtdb.europe-west1.firebasedatabase.app';
-var SYNC_CLAVES = ['f11_historial', 'f11_falladas', 'f11_marcadas', 'f11_vistas', 'f11_progreso', 'f11_repaso', 'f11_reportes', 'f11_por_reportar'];
+var SYNC_CLAVES = ['f11_historial_borrado', 'f11_historial', 'f11_falladas', 'f11_marcadas', 'f11_vistas', 'f11_progreso', 'f11_repaso', 'f11_reportes', 'f11_por_reportar'];
 var sync = {sincronizando:false, pendiente:false, timer:null, estado:'inactivo', ultima:0, error:''};
 var panelUsuario = {modo:'login', u:'', error:'', ocupado:false};
 
@@ -2308,7 +2374,14 @@ function usuarioValido(u){ return /^[a-z0-9_-]{3,32}$/.test(u); }
 function getUsuario(){ try{ return localStorage.getItem('f11_usuario') || ''; }catch(e){ return ''; } }
 function getMod(k){ try{ return parseInt(localStorage.getItem('f11_mod_' + k) || '0', 10) || 0; }catch(e){ return 0; } }
 function setMod(k, t){ try{ localStorage.setItem('f11_mod_' + k, String(t)); }catch(e){} }
-function syncCambio(k){ setMod(k, Date.now()); programarSync(); }
+// «f11_sin_subir» queda puesta mientras haya cambios que aún no han llegado a la nube.
+function syncCambio(k){ setMod(k, Date.now()); try{ localStorage.setItem('f11_sin_subir', Date.now() + '-' + Math.random()); }catch(e){} programarSync(); }
+function perderiaCambios(u){
+  try{
+    const ultimo = localStorage.getItem('f11_ultimo_usuario') || '';
+    return (ultimo && ultimo !== u && localStorage.getItem('f11_sin_subir')) ? ultimo : '';
+  }catch(e){ return ''; }
+}
 function programarSync(){
   if(!getUsuario() || !SYNC_URL) return;
   clearTimeout(sync.timer);
@@ -2388,9 +2461,14 @@ function fusionarConNube(remoto, primera){
     if(CLAVES_POR_ID.indexOf(k) !== -1){
       const f = fusionarLista(k, lv, r, rt);
       v = f.v; log = f.log; t = Math.max(lt, rt);
+    }else if(k === 'f11_historial_borrado'){
+      v = (lv === null && rv === null) ? null : Math.max(numeroSeguro(lv), numeroSeguro(rv));
+      t = Math.max(lt, rt);
     }else if(k === 'f11_historial'){
+      const borrado = remoto && remoto['f11_historial_borrado'];
+      const corte = Math.max(numeroSeguro(leerClaveLocal('f11_historial_borrado')), numeroSeguro(borrado && borrado.v));
       v = (lv === null && rv === null) ? null :
-        unirListas(lv, rv, x=>x && x.fecha).sort((a,b)=> String(a.fecha).localeCompare(String(b.fecha)));
+        unirListas(lv, rv, x=>x && x.fecha).filter(x => x && !(Date.parse(x.fecha) <= corte)).sort((a,b)=> String(a.fecha).localeCompare(String(b.fecha)));
       t = Math.max(lt, rt);
     }else if(k === 'f11_vistas'){
       v = (lv === null && rv === null) ? null : unirListas(lv, rv, x=>x);
@@ -2443,12 +2521,15 @@ async function sincronizar(opciones){
   clearTimeout(sync.timer);
   sync.sincronizando = true; sync.estado = 'sincronizando'; pintarEstadoUsuario();
   let ok = false, cambio = false;
+  let marca = null; try{ marca = localStorage.getItem('f11_sin_subir'); }catch(e){}
   try{
     const nube = await leerNube(u, opciones.alSalir);
     const remoto = nube && nube.datos ? JSON.parse(nube.datos) : {};
     const res = fusionarConNube(remoto, !!opciones.primera);
     aplicarFusion(res);
     if(res.cambiaRemoto || nube === null) await subirNube(u, res.doc, opciones.alSalir);
+    // solo se da por subido si no ha habido cambios mientras tanto
+    try{ if(localStorage.getItem('f11_sin_subir') === marca) localStorage.removeItem('f11_sin_subir'); }catch(e){}
     sync.ultima = Date.now(); sync.estado = 'ok'; sync.error = ''; ok = true; cambio = res.cambiaLocal;
   }catch(e){
     sync.estado = 'error'; sync.error = String((e && e.message) || e);
@@ -2489,6 +2570,7 @@ async function entrarConUsuario(u){
   let ultimo = ''; try{ ultimo = localStorage.getItem('f11_ultimo_usuario') || ''; }catch(e){}
   if(ultimo && ultimo !== u){      // otra persona usó este dispositivo: empezar limpio
     SYNC_CLAVES.forEach(k=>{ try{ localStorage.removeItem(k); localStorage.removeItem('f11_mod_' + k); localStorage.removeItem(k + '_log'); }catch(e){} });
+    try{ localStorage.removeItem('f11_sin_subir'); }catch(e){}
   }
   try{ localStorage.setItem('f11_usuario', u); localStorage.setItem('f11_ultimo_usuario', u); }catch(e){}
   await sincronizar({primera: ultimo !== u});
@@ -2569,10 +2651,12 @@ function pintarPanelUsuario(){
       '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">' +
       '<button type="button" class="btn-primary" id="btnCrearCuenta" style="flex:1;">SÍ, CREAR «' + panelUsuario.u + '»</button>' +
       '<button type="button" class="btn-outline" id="btnCorregir" style="flex:1;">CORREGIR NOMBRE</button></div>';
-    document.getElementById('btnCrearCuenta').addEventListener('click', async ()=>{
-      const b = document.getElementById('btnCrearCuenta'); b.disabled = true; b.textContent = 'Creando…';
-      await entrarConUsuario(panelUsuario.u);
-      cerrarPanelUsuario();
+    document.getElementById('btnCrearCuenta').addEventListener('click', ()=>{
+      const b = document.getElementById('btnCrearCuenta');
+      const crear = async ()=>{ b.disabled = true; b.textContent = 'Creando…'; await entrarConUsuario(panelUsuario.u); cerrarPanelUsuario(); };
+      const otro = perderiaCambios(panelUsuario.u);
+      if(!otro){ crear(); return; }
+      confirmarEnPantalla(b, 'En este dispositivo hay cambios de «' + escHtml(otro) + '» sin subir. Si sigues se pierden.', 'CREAR Y PERDERLOS', crear);
     });
     document.getElementById('btnCorregir').addEventListener('click', ()=>{ panelUsuario.modo = 'login'; panelUsuario.error = ''; pintarPanelUsuario(); });
   }else{
@@ -2595,7 +2679,13 @@ function pintarPanelUsuario(){
       panelUsuario.ocupado = false;
       if(!r.ok){ panelUsuario.u = inp.value; panelUsuario.error = r.error; pintarPanelUsuario(); return; }
       panelUsuario.u = r.u; panelUsuario.error = '';
-      if(r.existe){ await entrarConUsuario(r.u); cerrarPanelUsuario(); }
+      if(r.existe){
+        const pasar = async ()=>{ await entrarConUsuario(r.u); cerrarPanelUsuario(); };
+        const otro = perderiaCambios(r.u);
+        if(!otro){ await pasar(); return; }
+        b.disabled = false; b.textContent = 'ENTRAR';
+        confirmarEnPantalla(b, 'En este dispositivo hay cambios de «' + escHtml(otro) + '» sin subir. Si entras como «' + r.u + '» se pierden. Para conservarlos, cancela, entra como «' + escHtml(otro) + '» con conexión y deja que sincronice.', 'ENTRAR Y PERDERLOS', pasar);
+      }
       else{ panelUsuario.modo = 'nuevo'; pintarPanelUsuario(); }
     };
     document.getElementById('btnEntrar').addEventListener('click', entrar);
