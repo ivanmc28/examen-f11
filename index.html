@@ -306,7 +306,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261205-201101';
+const APP_VERSION = '20261205-201605';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -1161,45 +1161,128 @@ function corregirActa(){
   });
 }
 
-// --- Vídeo: registro de jugadas ---
-const TIPOS_JUGADA = ['Fuera de juego','Mano','Disputa / falta','Ocasión manifiesta o prometedora','Área de penalti','Otra'];
-const DEC_TECNICA = ['Sigue el juego','Tiro libre directo','Tiro libre indirecto','Penalti','Otra reanudación'];
-const DEC_DISCIPLINA = ['Sin tarjeta','Amarilla','Roja'];
+// --- Vídeo: hoja de respuestas como la del examen y registro de jugadas ---
+// Formato descrito por el usuario: 15 de faltas y 5 de fuera de juego. Cada jugada, dos columnas; solo cuenta
+// si se aciertan las dos. 0,9 puntos por jugada (18 en total, comunicado 8). Los clips no están en la app.
+const VIDEO_FALTAS = 15, VIDEO_FUERAS = 5, VIDEO_PUNTOS = 0.9;
+const COL_FALTA = [['No falta','Libre directo','Libre indirecto','Penalti'], ['No tarjeta','Amarilla','Roja']];
+const COL_FUERA = [['No fuera de juego','Fuera de juego'], ['Interferir en el juego','Interferir en un contrario','Ganar ventaja']];
 const CRITERIOS_VIDEO = ['¿Hay infracción? Fuera de juego, mano, falta o nada.','¿Cómo se reanuda? Libre directo, indirecto o penalti.',
   'Intensidad: imprudente, sin tarjeta; temeraria, amarilla; fuerza excesiva o poner en peligro al rival, roja.',
   'Ocasión manifiesta: distancia a portería, dirección del juego, posibilidad de controlar el balón, posición y número de defensores y atacantes.',
   'Evitar ocasión manifiesta: roja. Si es penalti y se intentaba jugar el balón: amarilla.','Cortar ataque prometedor: amarilla. Si es penalti y se intentaba jugar el balón: sin tarjeta.',
   'Mano voluntaria que evita gol u ocasión manifiesta: roja (salvo el portero en su área). Mano involuntaria con penalti: amarilla.',
   'Fuera de juego: ¿interfiere en el juego, interfiere en un adversario o saca ventaja?'];
+const claseJugada = i => i < VIDEO_FALTAS ? 'f' : 'o';
+const columnasDe = clase => clase === 'f' ? COL_FALTA : COL_FUERA;
+// respuesta = [columna 1, columna 2]; en «no fuera de juego» no hay segunda columna
+function completa(clase, r){ return !!r && Number.isInteger(r[0]) && ((clase === 'o' && r[0] === 0) || Number.isInteger(r[1])); }
+function iguales(clase, a, b){ return completa(clase, a) && completa(clase, b) && a[0] === b[0] && ((clase === 'o' && a[0] === 0) || a[1] === b[1]); }
+function textoRespuesta(clase, r){
+  const c = columnasDe(clase);
+  if(!completa(clase, r)) return 'sin contestar';
+  return c[0][r[0]] + (clase === 'o' && r[0] === 0 ? '' : ' · ' + c[1][r[1]]);
+}
+function filaRespuesta(clave, clase, r){
+  const c = columnasDe(clase);
+  const grupo = col => '<div class="toggle-config" style="flex-wrap:wrap;margin-bottom:6px;">' + c[col].map((t, k) => '<button type="button" data-fila="' + clave + '" data-col="' + col + '" data-val="' + k + '" class="' + (r && r[col] === k ? 'active' : '') + '">' + t + '</button>').join('') + '</div>';
+  return grupo(0) + (clase === 'f' || (r && r[0] === 1) ? grupo(1) : '');
+}
+// pulsa una opción dentro de «respuestas» y devuelve true si hay que repintar la fila
+function marcarRespuesta(respuestas, boton){
+  const clave = boton.dataset.fila, col = Number(boton.dataset.col), val = Number(boton.dataset.val);
+  const r = respuestas[clave] || [null, null];
+  r[col] = val;
+  respuestas[clave] = r;
+}
+function activarFilas(respuestas, claseDe, alCambiar){
+  app.querySelectorAll('[data-caja]').forEach(caja => caja.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-fila]'); if(!b) return;
+    marcarRespuesta(respuestas, b);
+    const clave = caja.dataset.caja;
+    caja.innerHTML = filaRespuesta(clave, claseDe(clave), respuestas[clave]);
+    if(alCambiar) alCambiar();
+  }));
+}
+function leerHoja(){ const h = leerJSON('f11_video_hoja', null); return h && h.mias && h.buenas ? h : {mias: {}, buenas: {}, fase: 'mias'}; }
+function guardarHoja(h){ try{ if(h) localStorage.setItem('f11_video_hoja', JSON.stringify(h)); else localStorage.removeItem('f11_video_hoja'); }catch(e){} }
+function registrosVideo(){ return resultadosMapa('f11_video').filter(r => r.v === 2); }
 function renderVideo(){
-  const jugadas = resultadosMapa('f11_video');
-  const opciones = lista => lista.map((x, i) => '<option value="' + i + '">' + x + '</option>').join('');
-  const campo = (id, t, lista) => '<label for="' + id + '">' + t + '</label><select id="' + id + '">' + opciones(lista) + '</select>';
-  const ix = (lista, v) => lista[numeroSeguro(v)] || lista[0];
-  const stats = TIPOS_JUGADA.map((t, i) => {
-    const l = jugadas.filter(j => numeroSeguro(j.tipo) === i); if(!l.length) return '';
-    const bien = l.filter(j => j.mt === j.ct && j.md === j.cd).length;
-    return {t: t, bien: bien, total: l.length};
-  }).filter(Boolean).sort((a, b) => a.bien / a.total - b.bien / b.total).map(x => '<div class="stat-row"><span>' + x.t + '</span><span><strong>' + x.bien + '/' + x.total + '</strong> bien</span></div>').join('');
-  const lista = jugadas.slice(0, 40).map(j => '<div class="review-item"><div class="tag">' + fechaCorta(j.t) + ' · ' + ix(TIPOS_JUGADA, j.tipo) + '</div>' + (j.q ? '<div>' + escHtml(String(j.q)) + '</div>' : '') +
-    '<div class="info-text">Pusiste: ' + ix(DEC_TECNICA, j.mt) + ' · ' + ix(DEC_DISCIPLINA, j.md) + '<br>Correcta: <strong>' + ix(DEC_TECNICA, j.ct) + ' · ' + ix(DEC_DISCIPLINA, j.cd) + '</strong></div>' +
-    '<button type="button" class="btn-outline btn-reporte" data-borrar="' + j.id + '">🗑 Borrar</button></div>').join('') || '<div class="info-text">Todavía no has apuntado ninguna jugada.</div>';
-  if(!pintarSeccion('<div class="card"><h2>🎬 Apuntar una jugada</h2><div class="info-text">Después de cada examen oficial o charla: qué pasaba, qué pusiste y qué dieron por bueno.</div>' +
-    campo('vTipo', 'Tipo', TIPOS_JUGADA) + '<label for="vQue">Qué pasaba</label><textarea id="vQue" rows="2" style="width:100%;box-sizing:border-box;"></textarea>' +
-    campo('vMt', 'Tu decisión técnica', DEC_TECNICA) + campo('vMd', 'Tu decisión disciplinaria', DEC_DISCIPLINA) +
-    campo('vCt', 'Técnica correcta', DEC_TECNICA) + campo('vCd', 'Disciplinaria correcta', DEC_DISCIPLINA) +
-    '<button type="button" class="btn-primary" id="vGuardar" style="width:100%;margin-top:12px;">GUARDAR JUGADA</button></div>' +
+  const todo = registrosVideo(), jugadas = todo.filter(r => r.c === 'f' || r.c === 'o'), hojas = todo.filter(r => r.c === 'h');
+  const marcador = (t, l) => l.length ? '<div class="stat-row"><span>' + t + '</span><span><strong>' + l.filter(j => iguales(j.c, j.mia, j.ok)).length + '/' + l.length + '</strong> bien</span></div>' : '';
+  const faltas = jugadas.filter(j => j.c === 'f' && completa('f', j.mia) && completa('f', j.ok));
+  const stats = marcador('Faltas', jugadas.filter(j => j.c === 'f')) + marcador('Fuera de juego', jugadas.filter(j => j.c === 'o')) +
+    (faltas.length ? '<div class="stat-row"><span>En faltas, fallos en la decisión técnica</span><span><strong>' + faltas.filter(j => j.mia[0] !== j.ok[0]).length + '</strong></span></div>' +
+      '<div class="stat-row"><span>En faltas, fallos en la disciplinaria</span><span><strong>' + faltas.filter(j => j.mia[1] !== j.ok[1]).length + '</strong></span></div>' : '');
+  const lista = jugadas.slice(0, 40).map(j => '<div class="review-item"><div class="tag">' + fechaCorta(j.t) + ' · ' + (j.c === 'f' ? 'Falta' : 'Fuera de juego') + '</div>' + (j.q ? '<div>' + escHtml(String(j.q)) + '</div>' : '') +
+    '<div class="info-text">Pusiste: ' + textoRespuesta(j.c, j.mia) + '<br>Correcta: <strong>' + textoRespuesta(j.c, j.ok) + '</strong></div>' +
+    '<button type="button" class="btn-outline btn-reporte" data-borrar="' + j.id + '">🗑 Borrar</button></div>').join('') || '<div class="info-text">Todavía no hay jugadas apuntadas.</div>';
+  const enCurso = leerJSON('f11_video_hoja', null);
+  if(!pintarSeccion('<div class="card"><h2>🎬 Hoja de examen</h2><div class="info-text">' + VIDEO_FALTAS + ' jugadas de faltas y ' + VIDEO_FUERAS + ' de fuera de juego. En cada una cuentan las dos columnas: o aciertas las dos o no puntúa. Los vídeos los pones tú.</div>' +
+    '<button type="button" class="btn-primary btn-lg" id="vHoja" style="width:100%;margin-top:12px;">' + (enCurso ? 'SEGUIR CON LA HOJA' : 'ABRIR HOJA DE 20') + '</button>' +
+    (hojas.length ? hojas.slice(0, 10).map(r => '<div class="stat-row"><span>' + fechaCorta(r.t) + '</span><span><strong>' + numeroSeguro(r.n) + '/20</strong> · ' + fmt(numeroSeguro(r.n) * VIDEO_PUNTOS, 1) + ' de 18</span></div>').join('') : '') + '</div>' +
+    '<div class="card"><h2>Apuntar una jugada suelta</h2><div class="toggle-config" id="vClase"><button type="button" data-clase="f" class="active">Falta</button><button type="button" data-clase="o">Fuera de juego</button></div>' +
+    '<label for="vQue">Qué pasaba</label><textarea id="vQue" rows="2" style="width:100%;box-sizing:border-box;"></textarea>' +
+    '<label>Lo que pusiste</label><div data-caja="mia"></div><label>Lo correcto</label><div data-caja="ok"></div>' +
+    '<div class="error-box hidden" id="vError"></div><button type="button" class="btn-primary" id="vGuardar" style="width:100%;margin-top:12px;">GUARDAR JUGADA</button></div>' +
     (stats ? '<div class="card"><h2>Dónde fallas más</h2>' + stats + '</div>' : '') +
     '<div class="card"><details><summary><strong>Criterios para decidir</strong></summary><ul style="padding-left:18px;">' + CRITERIOS_VIDEO.map(c => '<li>' + c + '</li>').join('') + '</ul></details></div>' +
     '<div class="card"><h2>Tus jugadas</h2>' + lista + '</div>')) return;
-  const v = id => Number(document.getElementById(id).value);
+  let clase = 'f', suelta = {};
+  const pintarSuelta = () => ['mia', 'ok'].forEach(k => { app.querySelector('[data-caja="' + k + '"]').innerHTML = filaRespuesta(k, clase, suelta[k]); });
+  pintarSuelta();
+  activarFilas(suelta, () => clase);
+  app.querySelectorAll('[data-clase]').forEach(b => b.addEventListener('click', () => {
+    clase = b.dataset.clase; delete suelta.mia; delete suelta.ok;
+    app.querySelectorAll('[data-clase]').forEach(x => x.classList.toggle('active', x === b)); pintarSuelta();
+  }));
+  document.getElementById('vHoja').addEventListener('click', () => pintarHoja());
   document.getElementById('vGuardar').addEventListener('click', () => {
-    guardarEnMapa('f11_video', nuevoId(), {tipo: v('vTipo'), q: document.getElementById('vQue').value.trim(), mt: v('vMt'), md: v('vMd'), ct: v('vCt'), cd: v('vCd')});
+    if(!completa(clase, suelta.mia) || !completa(clase, suelta.ok)){ const e = document.getElementById('vError'); e.textContent = 'Marca las dos columnas en lo que pusiste y en lo correcto.'; e.classList.remove('hidden'); return; }
+    guardarEnMapa('f11_video', nuevoId(), {v: 2, c: clase, q: document.getElementById('vQue').value.trim(), mia: suelta.mia, ok: suelta.ok});
     renderVideo();
   });
   app.querySelectorAll('[data-borrar]').forEach(b => b.addEventListener('click', () => {
     confirmarEnPantalla(b, '¿Borrar esta jugada?', 'SÍ, BORRAR', () => { guardarEnMapa('f11_video', b.dataset.borrar, {borrado: true}); renderVideo(); });
   }));
+}
+// Primero se contesta viendo los vídeos; después se marcan las correctas y sale la nota.
+function pintarHoja(){
+  const h = leerHoja(), corrigiendo = h.fase === 'buenas', resp = corrigiendo ? h.buenas : h.mias;
+  guardarHoja(h);
+  const filas = Array.from({length: VIDEO_FALTAS + VIDEO_FUERAS}, (_, i) => {
+    const clase = claseJugada(i);
+    return (i === 0 ? '<h3>Faltas</h3>' : (i === VIDEO_FALTAS ? '<h3>Fuera de juego</h3>' : '')) +
+      '<div class="review-item"><div class="tag">Jugada ' + (i + 1) + (corrigiendo ? ' · pusiste: ' + textoRespuesta(clase, h.mias[i]) : '') + '</div><div data-caja="' + i + '">' + filaRespuesta(i, clase, resp[i]) + '</div></div>';
+  }).join('');
+  if(!pintarSeccion('<div class="card"><h2>' + (corrigiendo ? 'Marca las correctas' : 'Tus respuestas') + '</h2>' + filas +
+    '<div class="info-text" id="vFaltan"></div><button type="button" class="btn-primary" id="vSeguir" style="width:100%;">' + (corrigiendo ? 'VER NOTA' : 'YA ESTÁ: CORREGIR') + '</button>' +
+    '<button type="button" class="btn-outline" id="vTirar" style="width:100%;margin-top:8px;">DESCARTAR HOJA</button></div>')) return;
+  const total = VIDEO_FALTAS + VIDEO_FUERAS;
+  const faltan = () => Array.from({length: total}, (_, i) => i).filter(i => !completa(claseJugada(i), resp[i]));
+  activarFilas(resp, i => claseJugada(Number(i)), () => guardarHoja(h));
+  document.getElementById('vTirar').addEventListener('click', ev => confirmarEnPantalla(ev.currentTarget, '¿Descartar esta hoja?', 'SÍ, DESCARTAR', () => { guardarHoja(null); renderVideo(); }));
+  document.getElementById('vSeguir').addEventListener('click', () => {
+    // al contestar se pueden dejar en blanco (como en el examen); para corregir hacen falta todas las correctas
+    if(!corrigiendo){ h.fase = 'buenas'; guardarHoja(h); pintarHoja(); window.scrollTo(0, 0); return; }
+    if(faltan().length){ document.getElementById('vFaltan').textContent = 'Faltan por marcar las jugadas: ' + faltan().map(i => i + 1).join(', '); return; }
+    terminarHoja(h);
+  });
+}
+function terminarHoja(h){
+  const total = VIDEO_FALTAS + VIDEO_FUERAS, mal = [];
+  let n = 0;
+  for(let i = 0; i < total; i++){
+    const c = claseJugada(i), mia = completa(c, h.mias[i]) ? h.mias[i] : null;
+    if(iguales(c, mia, h.buenas[i])) n++; else mal.push(i);
+    guardarEnMapa('f11_video', nuevoId() + i, {v: 2, c: c, q: 'Hoja de examen, jugada ' + (i + 1), mia: mia, ok: h.buenas[i]});
+  }
+  guardarEnMapa('f11_video', nuevoId() + 'h', {v: 2, c: 'h', n: n});
+  guardarHoja(null);
+  pintarSeccion('<div class="card"><h2>' + n + ' / ' + total + ' · ' + fmt(n * VIDEO_PUNTOS, 1) + ' de 18 puntos</h2>' +
+    (mal.map(i => '<div class="review-item"><div class="tag">Jugada ' + (i + 1) + '</div><div class="info-text">Pusiste: ' + textoRespuesta(claseJugada(i), h.mias[i]) + '<br>Correcta: <strong>' + textoRespuesta(claseJugada(i), h.buenas[i]) + '</strong></div></div>').join('') || '<div class="info-text">Todas bien.</div>') +
+    '<button type="button" class="btn-primary" id="vVolver" style="width:100%;">VOLVER A VÍDEO</button></div>');
+  document.getElementById('vVolver').addEventListener('click', renderVideo);
 }
 
 // --- Psicotécnico: quedarse con una imagen un minuto y responder de memoria ---
@@ -3402,7 +3485,7 @@ async function entrarConUsuario(u){
   let ultimo = ''; try{ ultimo = localStorage.getItem('f11_ultimo_usuario') || ''; }catch(e){}
   if(ultimo && ultimo !== u){      // otra persona usó este dispositivo: empezar limpio
     SYNC_CLAVES.forEach(k=>{ try{ localStorage.removeItem(k); localStorage.removeItem('f11_mod_' + k); localStorage.removeItem(k + '_log'); }catch(e){} });
-    try{ localStorage.removeItem('f11_sin_subir'); localStorage.removeItem('f11_acta_borrador'); }catch(e){}
+    try{ localStorage.removeItem('f11_sin_subir'); localStorage.removeItem('f11_acta_borrador'); localStorage.removeItem('f11_video_hoja'); }catch(e){}
   }
   try{ localStorage.setItem('f11_usuario', u); localStorage.setItem('f11_ultimo_usuario', u); }catch(e){}
   await sincronizar({primera: ultimo !== u});
