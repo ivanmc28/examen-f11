@@ -306,7 +306,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261205-120005';
+const APP_VERSION = '20261205-120947';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -443,7 +443,7 @@ function renderConfig(errorMsg){
   const totalNormativaDisp = BANCO_NORMATIVA.length;
   const progresoGuardado = hayProgresoGuardado();
   app.innerHTML = `
-    ${selectorSeccionHtml('teorico')}
+    ${botonInicioHtml()}
     ${progresoGuardado ? `
     <div class="card" style="border-color:var(--amber);background:var(--amber-bg);">
       <h2 style="color:var(--amber-text);">⏸️ Tienes un examen sin terminar</h2>
@@ -596,7 +596,7 @@ function renderConfig(errorMsg){
   });
   document.getElementById('btnVerMarcadas').addEventListener('click', renderMarcadas);
   document.getElementById('btnVerReportes').addEventListener('click', renderReportes);
-  activarSelectorSeccion();
+  activarBotonInicio();
   document.getElementById('btnBuscar').addEventListener('click', ()=>renderBuscador());
   const btnContinuar = document.getElementById('btnContinuarProgreso');
   if(btnContinuar) btnContinuar.addEventListener('click', continuarProgreso);
@@ -617,52 +617,74 @@ function huella(s){
 }
 function enPruebas(){ const u = getUsuario(); return !!u && HUELLAS_PRUEBAS.indexOf(huella(u)) !== -1; }
 const SECCIONES = [['teorico','📖 Teórico'],['fisico','🏃 Físicas'],['ingles','🇬🇧 Inglés']];
-function selectorSeccionHtml(activa){
-  if(!enPruebas()) return '';
-  return '<div class="card" id="selectorSeccion"><h2>¿Qué quieres preparar?</h2><div class="toggle-config" style="flex-wrap:wrap;">' +
-    SECCIONES.map(([k, t]) => '<button type="button" data-seccion="' + k + '" class="' + (k === activa ? 'active' : '') + '">' + t + '</button>').join('') + '</div></div>';
+function botonInicioHtml(){
+  return enPruebas() ? '<button type="button" class="btn-outline" id="btnInicio" style="margin-bottom:12px;">◀ INICIO</button>' : '';
 }
-function activarSelectorSeccion(){
+function activarBotonInicio(){
+  const b = document.getElementById('btnInicio');
+  if(b) b.addEventListener('click', () => renderInicio());
+}
+// Primera pantalla: solo los tres apartados. Sin usuario en pruebas, se va directo al teórico.
+function renderInicio(){
+  if(!enPruebas()){ renderConfig(); return; }
+  if(typeof pararTemporizador === 'function') pararTemporizador();
+  mostrarDocsBar(false);
+  app.innerHTML = '<div class="card" id="pantallaInicio"><h2>¿Qué quieres preparar?</h2>' +
+    SECCIONES.map(([k, t]) => '<button type="button" class="btn-primary btn-lg" data-seccion="' + k + '" style="display:block;width:100%;margin-top:14px;padding:26px 12px;font-size:1.25rem;">' + t + '</button>').join('') + '</div>';
   app.querySelectorAll('[data-seccion]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.seccion;
     if(k === 'fisico') renderFisico(); else if(k === 'ingles') renderIngles(); else renderConfig();
   }));
 }
-function pintarSeccion(activa, html){
+function pintarSeccion(html){
   if(!enPruebas()){ renderConfig(); return false; }
   if(typeof pararTemporizador === 'function') pararTemporizador();
   mostrarDocsBar(false);
-  app.innerHTML = selectorSeccionHtml(activa) + html +
-    '<div style="display:flex;gap:10px;margin-bottom:16px;"><button class="btn-outline" id="btnVolverConfig" style="flex:1;">◀ VOLVER AL TEÓRICO</button></div>';
-  activarSelectorSeccion();
-  document.getElementById('btnVolverConfig').addEventListener('click', () => renderConfig());
+  app.innerHTML = botonInicioHtml() + html +
+    '<div style="display:flex;gap:10px;margin-bottom:16px;"><button class="btn-outline" id="btnVolverConfig" style="flex:1;">◀ INICIO</button></div>';
+  activarBotonInicio();
+  document.getElementById('btnVolverConfig').addEventListener('click', () => renderInicio());
   return true;
 }
 
 // --- Físicas ---
-// Baremo del comité para árbitros de 2ª Autonómica (temporada 2025/2026, circular 14 y su anexo).
-// «f11_fisico_cfg»: {fase}. «f11_fisico»: {id: {f, s:[tiempos], y, fl, c, t}}.
-const SERIES = 4, MAX_SERIE = 5.80;
-const YOYO_MINIMO = {1: '16.6', 2: '17.1'};                       // fase 1 / fases 2 y 3
+// Baremo del comité para árbitros (temporada 2025/2026, circular 14 y su anexo).
+// «f11_fisico_cfg»: {cat, fase}. «f11_fisico»: {id: {f, s:[tiempos], y, fl, c, t}}.
+const SERIES = 4;
 const PUNTOS_MEDIA = [[5.30, 6], [5.40, 5], [5.50, 4], [5.60, 3], [5.70, 2], [5.81, 1]];   // media por debajo de → puntos
-const PUNTOS_YOYO = [['17.3', 1], ['17.5', 2], ['17.7', 3], ['18.1', 4], ['18.3', 5], ['18.5', 6], ['18.7', 8], ['19.1', 10], ['19.2', 12]];
+const YOYO_ALTO = [['18.2', 1], ['18.3', 2], ['18.4', 3], ['18.5', 4], ['18.6', 5], ['18.7', 6], ['18.8', 8], ['19.1', 10], ['19.2', 12]];
+const YOYO_BASE = [['17.3', 1], ['17.5', 2], ['17.7', 3], ['18.1', 4], ['18.3', 5], ['18.5', 6], ['18.7', 8], ['19.1', 10], ['19.2', 12]];
+// serie: tiempo máximo por serie; yoyo: nivel mínimo. [fase 1, fases 2 y 3]
+const CATEGORIAS = {
+  '3rfef': {nombre: '3ª RFEF',       serie: [5.80, 5.60], yoyo: ['18.1', '18.3'], tabla: YOYO_ALTO},
+  '1pref': {nombre: '1ª Preferente', serie: [5.80, 5.70], yoyo: ['17.5', '18.1'], tabla: YOYO_ALTO},
+  '1aut':  {nombre: '1ª Autonómica', serie: [5.80, 5.70], yoyo: ['16.7', '17.1'], tabla: YOYO_BASE},
+  '2aut':  {nombre: '2ª Autonómica', serie: [5.80, 5.80], yoyo: ['16.6', '17.1'], tabla: YOYO_BASE},
+  'juv':   {nombre: 'Juvenil',       serie: [5.80, 5.80], yoyo: ['16.6', '17.1'], tabla: YOYO_BASE}
+};
 const MAX_FISICAS = 18;
 function leerNumero(v){ const x = parseFloat(String(v == null ? '' : v).trim().replace(',', '.')); return isFinite(x) && x > 0 ? x : null; }
-function getFisicoCfg(){ const g = leerJSON('f11_fisico_cfg', {}) || {}; return {fase: Number(g.fase) === 2 ? 2 : 1}; }
+function getFisicoCfg(){
+  const g = leerJSON('f11_fisico_cfg', {}) || {};
+  return {fase: Number(g.fase) === 2 ? 2 : 1, cat: Object.prototype.hasOwnProperty.call(CATEGORIAS, g.cat) ? g.cat : '2aut'};
+}
+function maxSerie(c){ return CATEGORIAS[c.cat].serie[c.fase - 1]; }
+function minYoyo(c){ return CATEGORIAS[c.cat].yoyo[c.fase - 1]; }
 // «18.6» es nivel 18, ida y vuelta 6 (no el decimal 18,6): 18.2 va antes que 18.10
 function leerYoyo(v){
   const m = String(v == null ? '' : v).trim().match(/^(\d{1,2})(?:[.,](\d{1,2}))?$/);
   if(!m) return null;
   return Number(m[1]) + Math.min(15, Math.max(0, Number(m[2] || 1) - 1)) / 16;
 }
-function notaSprints(tiempos){
+function notaSprints(tiempos, cfg){
   const t = (tiempos || []).map(leerNumero).filter(x => x !== null);
   if(t.length === 0) return null;
   const media = Math.round(t.reduce((a, b) => a + b, 0) / t.length * 1000) / 1000;
   const r = {media: media, apto: null, puntos: null, motivo: ''};
   if(t.length < SERIES){ r.motivo = 'faltan tiempos'; return r; }
-  r.apto = !t.some(x => x > MAX_SERIE);
-  if(!r.apto) r.motivo = 'una serie pasa de ' + fmt(MAX_SERIE);
+  const max = maxSerie(cfg);
+  r.apto = !t.some(x => x > max);
+  if(!r.apto) r.motivo = 'una serie pasa de ' + fmt(max);
   // la tabla va en centésimas: 5,395 cuenta como 5,39
   const m = Math.floor(media * 100 + 1e-6) / 100;
   const tramo = PUNTOS_MEDIA.find(x => m < x[0]);
@@ -672,9 +694,9 @@ function notaSprints(tiempos){
 function notaYoyo(valor, cfg){
   const v = leerYoyo(valor);
   if(v === null) return null;
-  const min = YOYO_MINIMO[cfg.fase];
-  const logrados = PUNTOS_YOYO.filter(x => v >= leerYoyo(x[0]));
-  const siguiente = PUNTOS_YOYO.find(x => v < leerYoyo(x[0]));
+  const min = minYoyo(cfg), tabla = CATEGORIAS[cfg.cat].tabla;
+  const logrados = tabla.filter(x => v >= leerYoyo(x[0]));
+  const siguiente = tabla.find(x => v < leerYoyo(x[0]));
   return {apto: v >= leerYoyo(min), motivo: v >= leerYoyo(min) ? '' : 'mínimo ' + min,
     puntos: logrados.length ? logrados[logrados.length - 1][1] : 0, siguiente: siguiente || null};
 }
@@ -694,7 +716,7 @@ function getSesiones(){
 }
 function guardarSesion(id, datos){ const m = leerJSON('f11_fisico', {}) || {}; m[id] = Object.assign(datos, {t: Date.now()}); guardarJSON('f11_fisico', m); }
 function resumenSesion(s, c){
-  const sp = notaSprints(s.s), yo = notaYoyo(s.y, c);
+  const sp = notaSprints(s.s, c), yo = notaYoyo(s.y, c);
   let h = '';
   if(sp) h += '<div class="stat-row"><span>Sprints: ' + s.s.map(x => fmt(x)).join(' · ') + ' → media <strong>' + fmt(sp.media, 3) + '</strong></span><span>' + textoNota(sp, 6) + '</span></div>';
   if(yo) h += '<div class="stat-row"><span>Yo-Yo: <strong>' + escHtml(s.y) + '</strong></span><span>' + textoNota(yo, 12) + '</span></div>' +
@@ -710,13 +732,18 @@ function renderFisico(){
   const lista = sesiones.map(s => '<div class="review-item"><div class="tag">' + (s.f ? s.f.split('-').reverse().join('/') : 'sin fecha') + '</div>' + (s.fl ? '<div class="tag">con flato</div>' : '') +
     resumenSesion(s, c) + (s.c ? '<div class="info-text">' + escHtml(s.c) + '</div>' : '') +
     '<button type="button" class="btn-outline btn-reporte" data-borrar="' + s.id + '">🗑 Borrar</button></div>').join('') || '<div class="info-text">Todavía no has apuntado ninguna prueba.</div>';
-  const primero = PUNTOS_YOYO[0];
+  const cat = CATEGORIAS[c.cat], max = maxSerie(c), min = minYoyo(c);
+  const pts = n => n + (n === 1 ? ' punto' : ' puntos');
+  const ptsSprint = notaSprints(Array(SERIES).fill(max), c).puntos, ptsYoyo = notaYoyo(min, c).puntos;
+  const primero = ptsYoyo > 0 ? [min, ptsYoyo] : cat.tabla[0];
   const filaMin = (a, b) => '<div class="stat-row"><span>' + a + '</span><span><strong>' + b + '</strong></span></div>';
-  if(!pintarSeccion('fisico',
-    '<div class="card" id="fMinimos"><h2>🎯 Mínimos (' + (c.fase === 1 ? 'fase 1' : 'fases 2 y 3') + ')</h2>' +
-    '<h3>Para aprobar</h3>' + filaMin('Cada sprint', fmt(MAX_SERIE) + ' o menos') + filaMin('Yo-Yo', YOYO_MINIMO[c.fase] + ' (0 puntos)') +
-    '<h3>Para puntuar</h3>' + filaMin('Media de sprints', fmt(MAX_SERIE) + ' o menos (1 punto)') + filaMin('Yo-Yo', primero[0] + ' (' + primero[1] + ' punto)') +
-    '<div class="info-text">En sprints no hay aprobado con 0: si pasas todas las series, ya tienes al menos 1 punto.</div></div>' +
+  if(!pintarSeccion(
+    '<div class="card" id="fMinimos"><h2>🎯 Tu categoría</h2>' +
+    '<label for="cCat">Categoría</label><select id="cCat">' + Object.keys(CATEGORIAS).map(k => '<option value="' + k + '"' + (k === c.cat ? ' selected' : '') + '>' + CATEGORIAS[k].nombre + '</option>').join('') + '</select>' +
+    '<label for="cFase">Fase</label><select id="cFase"><option value="1"' + (c.fase === 1 ? ' selected' : '') + '>Fase 1</option><option value="2"' + (c.fase === 2 ? ' selected' : '') + '>Fases 2 y 3</option></select>' +
+    '<h3>Para aprobar</h3>' + filaMin('Cada sprint', fmt(max) + ' o menos') + filaMin('Yo-Yo', min + ' (' + pts(ptsYoyo) + ')') +
+    '<h3>Para puntuar</h3>' + filaMin('Media de sprints', fmt(max) + ' o menos (' + pts(ptsSprint) + ')') + filaMin('Yo-Yo', primero[0] + ' (' + pts(primero[1]) + ')') +
+    '<div class="info-text">En sprints no hay aprobado con 0: si pasas todas las series, ya tienes al menos ' + pts(ptsSprint) + '.</div></div>' +
     '<div class="card"><h2>🏃 Apuntar una prueba</h2>' +
     '<label for="fFecha">Fecha</label><input type="date" id="fFecha" value="' + fecha + '">' +
     '<label>Tiempos de los sprints (segundos)</label>' + fila(Array.from({length: SERIES}, (_, i) => '<input type="text" inputmode="decimal" class="fSprint" aria-label="Tiempo ' + (i + 1) + '" placeholder="' + (i + 1) + 'º" style="flex:1 1 70px;min-width:0;">').join('')) +
@@ -727,11 +754,9 @@ function renderFisico(){
     '<div id="fResultado" style="margin:10px 0;"></div><div class="error-box hidden" id="fError"></div>' +
     '<button type="button" class="btn-primary" id="fGuardar" style="width:100%;">GUARDAR PRUEBA</button></div>' +
     '<div class="card"><h2>📋 Tus pruebas</h2>' + lista + '</div>' +
-    '<div class="card"><h2>📏 Baremo oficial (2ª Autonómica)</h2><div class="info-text">Circular 14 de 2025/2026 y su anexo. Si sale la de esta temporada, puede cambiar.</div>' +
-    '<label for="cFase">Fase</label><select id="cFase"><option value="1"' + (c.fase === 1 ? ' selected' : '') + '>Fase 1</option><option value="2"' + (c.fase === 2 ? ' selected' : '') + '>Fases 2 y 3</option></select>' +
-    '<div class="stat-row"><span>Para ser apto</span><span><strong>series ≤ ' + fmt(MAX_SERIE) + ' · Yo-Yo ≥ ' + YOYO_MINIMO[c.fase] + '</strong></span></div>' +
-    '<h3>Media 4×40</h3>' + PUNTOS_MEDIA.map((x, i) => '<div class="stat-row"><span>' + (i === PUNTOS_MEDIA.length - 1 ? 'hasta 5,80' : 'menos de ' + fmt(x[0])) + '</span><span>' + x[1] + '</span></div>').join('') + filaMin('más de ' + fmt(MAX_SERIE), '0 · no apto') +
-    '<h3>Yo-Yo</h3>' + filaMin('menos de ' + YOYO_MINIMO[c.fase], '0 · no apto') + filaMin('desde ' + YOYO_MINIMO[c.fase], '0 · apto') + PUNTOS_YOYO.map(x => '<div class="stat-row"><span>desde ' + x[0] + '</span><span>' + x[1] + '</span></div>').join('') + '</div>')) return;
+    '<div class="card" id="fBaremo"><h2>📏 Baremo oficial (' + cat.nombre + ')</h2><div class="info-text">Árbitros, circular 14 de 2025/2026 y su anexo. Si sale la de esta temporada, puede cambiar.</div>' +
+    '<h3>Media 4×40</h3>' + PUNTOS_MEDIA.map((x, i) => i > 0 && PUNTOS_MEDIA[i - 1][0] > max ? '' : filaMin(x[0] > max ? 'hasta ' + fmt(max) : 'menos de ' + fmt(x[0]), x[1])).join('') + filaMin('más de ' + fmt(max), '0 · no apto') +
+    '<h3>Yo-Yo</h3>' + filaMin('menos de ' + min, '0 · no apto') + filaMin('desde ' + min, ptsYoyo + ' · apto') + cat.tabla.filter(x => leerYoyo(x[0]) > leerYoyo(min)).map(x => filaMin('desde ' + x[0], x[1])).join('') + '</div>')) return;
   const $ = id => document.getElementById(id);
   const tiempos = () => Array.from(app.querySelectorAll('.fSprint')).map(i => i.value);
   const calcular = () => {
@@ -743,11 +768,11 @@ function renderFisico(){
       const lineas = PUNTOS_MEDIA.slice(0, 3).map(x => {
         const falta = Math.round((SERIES * x[0] - suma) * 1000) / 1000;
         if(falta <= 0) return x[1] + ' puntos: ya no llegas';
-        return x[1] + ' puntos: ' + (falta > MAX_SERIE ? 'te vale con no pasar de ' + fmt(MAX_SERIE) : 'último menos de ' + fmt(falta));
+        return x[1] + ' puntos: ' + (falta > max ? 'te vale con no pasar de ' + fmt(max) : 'último menos de ' + fmt(falta));
       });
       caja.classList.remove('hidden');
       caja.innerHTML = '<strong style="font-size:1.3rem;">' + lineas[0] + '</strong><br>' + lineas.slice(1).join('<br>') +
-        (puestos.some(x => x > MAX_SERIE) ? '<br>⚠️ Ya hay una serie por encima de ' + fmt(MAX_SERIE) + ': no apto.' : '');
+        (puestos.some(x => x > max) ? '<br>⚠️ Ya hay una serie por encima de ' + fmt(max) + ': no apto.' : '');
     }else caja.classList.add('hidden');
     $('fResultado').innerHTML = resumenSesion({s: puestos, y: leerYoyo($('fYoyo').value) === null ? '' : $('fYoyo').value.trim()}, c);
   };
@@ -760,7 +785,7 @@ function renderFisico(){
     guardarSesion(Date.now().toString(36) + Math.random().toString(36).slice(2, 5), {f: $('fFecha').value, s: t.map(leerNumero).filter(x => x !== null), y: y.replace(',', '.'), fl: $('fFlato').checked, c: $('fComentario').value.trim()});
     renderFisico();
   });
-  $('cFase').addEventListener('change', () => { guardarJSON('f11_fisico_cfg', {fase: Number($('cFase').value)}); renderFisico(); });
+  ['cCat', 'cFase'].forEach(id => $(id).addEventListener('change', () => { guardarJSON('f11_fisico_cfg', {cat: $('cCat').value, fase: Number($('cFase').value)}); renderFisico(); }));
   app.querySelectorAll('[data-borrar]').forEach(b => b.addEventListener('click', () => {
     confirmarEnPantalla(b, '¿Borrar esta prueba?', 'SÍ, BORRAR', () => { guardarSesion(b.dataset.borrar, {borrado: true}); renderFisico(); });
   }));
@@ -868,7 +893,7 @@ function renderIngles(){
   _ingles = null; pararAudio();
   const nombre = p => p === 'simulacro' ? 'Simulacro' : (PARTES_INGLES.find(x => x[0] === p) || [p, p])[1];
   const hist = getResultadosIngles().slice(0, 15).map(r => '<div class="stat-row"><span>' + new Date(r.t).toLocaleDateString('es-ES') + ' · ' + escHtml(nombre(r.p)) + '</span><span><strong>' + r.n + '/' + r.total + '</strong>' + (r.p === 'simulacro' ? ' · ' + fmt(r.n * 0.25) + ' de 5' : '') + '</span></div>').join('') || '<div class="info-text">Todavía no has hecho ningún test.</div>';
-  if(!pintarSeccion('ingles',
+  if(!pintarSeccion(
     '<div class="card"><h2>🇬🇧 Inglés</h2><div class="info-text">Mismo reparto que el examen: 8 de vocabulario, 4 de reading, 4 de reglas y 4 de audio, a 0,25 puntos. Textos propios, no son del comité. No cuenta en tus estadísticas del teórico.</div>' +
     '<button type="button" class="btn-primary btn-lg" data-ing="simulacro" style="width:100%;margin-top:12px;">📝 SIMULACRO (sobre 5)</button>' +
     '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">' + PARTES_INGLES.map(p => '<button type="button" class="btn-outline" data-ing="' + p[0] + '" style="flex:1 1 140px;">' + p[1] + '</button>').join('') + '</div></div>' +
@@ -886,7 +911,7 @@ function pintarPreguntaIngles(){
   if(!q){
     pararAudio();
     const audios = Array.from(new Set(e.preguntas.filter(x => x.audio).map(x => x.audio)));
-    pintarSeccion('ingles', '<div class="card"><h2>Resultado: ' + e.aciertos + ' / ' + e.preguntas.length + (e.parte === 'simulacro' ? ' · ' + fmt(e.aciertos * 0.25) + ' de 5' : '') + '</h2>' +
+    pintarSeccion('<div class="card"><h2>Resultado: ' + e.aciertos + ' / ' + e.preguntas.length + (e.parte === 'simulacro' ? ' · ' + fmt(e.aciertos * 0.25) + ' de 5' : '') + '</h2>' +
       (e.falladas.map(f => '<div class="review-item"><div>' + f.texto + '</div><div><strong>' + f.buena + '</strong></div></div>').join('') || '<div class="info-text">Todas bien.</div>') +
       audios.map(a => '<div class="explicacion-box" style="margin-top:8px;"><strong>Texto del audio:</strong> ' + a + '</div>').join('') +
       '<button type="button" class="btn-primary" id="iOtra" style="width:100%;margin-top:12px;">VOLVER A INGLÉS</button></div>');
@@ -894,7 +919,7 @@ function pintarPreguntaIngles(){
     return;
   }
   const hecha = e.elegida !== null;
-  pintarSeccion('ingles', '<div class="card"><div class="q-header"><span class="badge">Pregunta ' + (e.i + 1) + ' / ' + e.preguntas.length + '</span><span class="badge">' + (PARTES_INGLES.find(x => x[0] === q.parte) || ['', ''])[1] + '</span></div>' +
+  pintarSeccion('<div class="card"><div class="q-header"><span class="badge">Pregunta ' + (e.i + 1) + ' / ' + e.preguntas.length + '</span><span class="badge">' + (PARTES_INGLES.find(x => x[0] === q.parte) || ['', ''])[1] + '</span></div>' +
     (q.lectura ? '<div class="explicacion-box" style="margin-bottom:12px;">' + q.lectura + '</div>' : '') +
     (q.audio ? '<button type="button" class="btn-outline" id="iAudio" style="width:100%;margin-bottom:12px;">🔊 ESCUCHAR</button><div class="info-text hidden" id="iSinAudio">Este navegador no puede leer en voz alta.</div>' : '') +
     '<div class="enunciado">' + q.texto + '</div>' +
@@ -2891,13 +2916,14 @@ async function entrarConUsuario(u){
   await sincronizar({primera: ultimo !== u});
   pintarEstadoUsuario();
   refrescarPantallaTrasSync();
+  if(enPruebas() && document.getElementById('btnGenerar')) renderInicio();
 }
 function cerrarSesion(){
   clearTimeout(sync.timer);
   try{ localStorage.removeItem('f11_usuario'); }catch(e){}
   sync.estado = 'inactivo'; sync.ultima = 0; sync.error = '';
   pintarEstadoUsuario();
-  if(document.getElementById('selectorSeccion')) renderConfig();   // sin sesión no hay secciones en pruebas
+  if(document.getElementById('btnInicio') || document.getElementById('pantallaInicio')) renderConfig();   // sin sesión no hay secciones en pruebas
 }
 
 // ----- interfaz -----
@@ -3074,7 +3100,7 @@ window.addEventListener('beforeunload', function(e){
   }
 });
 
-renderConfig();
+renderInicio();
 pintarEstadoUsuario();
 if(getUsuario() && SYNC_URL) sincronizar();
 enviarBuzon();
