@@ -306,7 +306,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261205-170226';
+const APP_VERSION = '20261205-201101';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -1273,32 +1273,36 @@ const DENSAS = [
   {id:'material', cosas:[['botellas','f',svgBotella],['botas','f',svgBota],['tarjetas','f',svgTarjeta]]},
   {id:'ejercicios', cosas:[['porterías pequeñas','f',svgPorteria],['conos','m',svgCono],['jugadores','m',svgJugador]]}
 ].map(t => Object.assign(t, {zonas:['campo de arriba','campo de abajo'], las:'los dos campos', dentro:'dentro de las líneas', fuera:'fuera de las líneas', suelo:'#6d4c41', interior:'#2e7d32', marcas: CAMPO_MARCAS}));
+// [mínimo dentro, mínimo fuera, variación, colores]
+const PSICO_NIVELES = {facil: {nombre: 'Fácil', dentro: 6, fuera: 3, extra: 3, colores: 3}, normal: {nombre: 'Normal', dentro: 11, fuera: 5, extra: 4, colores: 4}, dificil: {nombre: 'Difícil', dentro: 17, fuera: 8, extra: 5, colores: 4}};
+function nivelPsico(){ const n = leerJSON('f11_psico_nivel', 'normal'); return Object.prototype.hasOwnProperty.call(PSICO_NIVELES, n) ? n : 'normal'; }
 // casillas de una zona de 400×270: dentro del recuadro y en el margen de fuera
 function casillasZona(){
   const dentro = [], fuera = [];
-  for(let x = 66; x <= 334; x += 33.5) for(let y = 57; y <= 213; y += 31) dentro.push([x, y]);
+  for(let i = 0; i < 8; i++) for(let y = 57; y <= 213; y += 31) dentro.push([68 + i * 37.7, y]);
   for(const x of [14, 36, 364, 386]) for(let y = 46; y <= 226; y += 30) fuera.push([x, y]);
   for(const y of [19, 251]) for(let x = 70; x <= 330; x += 32) fuera.push([x, y]);
   return {dentro: shuffle(dentro), fuera: shuffle(fuera)};
 }
-function crearDensa(tema){
-  const t = tema || shuffle(DENSAS.slice())[0], cosas = [];
+function crearDensa(tema, nivel){
+  const t = tema || shuffle(DENSAS.slice())[0], cosas = [], nv = PSICO_NIVELES[nivel || nivelPsico()];
   let svg = '<svg viewBox="0 0 400 550" role="img" aria-label="Imagen para memorizar" style="width:100%;display:block;border-radius:8px;">';
   [0, 1].forEach(z => {
     const libres = casillasZona();
     svg += '<g transform="translate(0,' + z * 280 + ')"><rect width="400" height="270" fill="' + t.suelo + '"/><rect x="50" y="40" width="300" height="190" fill="' + t.interior + '" stroke="#fff" stroke-width="3"/>' + t.marcas;
     const poner = (sitio, cuantas) => { for(let k = 0; k < cuantas; k++){
-      const [x, y] = libres[sitio].pop(), tipo = Math.floor(Math.random() * t.cosas.length), color = Math.floor(Math.random() * DENSA_COLORES.length);
-      cosas.push({zona: z, dentro: sitio === 'dentro', tipo: tipo, color: color});
-      svg += '<g class="cosa" data-z="' + z + '" data-d="' + (sitio === 'dentro' ? 1 : 0) + '" data-t="' + tipo + '" data-c="' + color + '">' + t.cosas[tipo][2](x, y, DENSA_COLORES[color][0]) + '</g>';
+      const [x, y] = libres[sitio].pop(), tipo = Math.floor(Math.random() * t.cosas.length), color = Math.floor(Math.random() * nv.colores);
+      cosas.push({zona: z, dentro: sitio === 'dentro', izq: x < 200, tipo: tipo, color: color});
+      svg += '<g class="cosa" data-z="' + z + '" data-d="' + (sitio === 'dentro' ? 1 : 0) + '" data-i="' + (x < 200 ? 1 : 0) + '" data-t="' + tipo + '" data-c="' + color + '">' + t.cosas[tipo][2](x, y, DENSA_COLORES[color][0]) + '</g>';
     } };
-    poner('dentro', 11 + Math.floor(Math.random() * 5));
-    poner('fuera', 5 + Math.floor(Math.random() * 4));
+    poner('dentro', nv.dentro + Math.floor(Math.random() * (nv.extra + 1)));
+    poner('fuera', nv.fuera + Math.floor(Math.random() * nv.extra));
     svg += '</g>';
   });
-  return {svg: svg + '</svg>', preguntas: preguntasDensa(t, cosas)};
+  return {svg: svg + '</svg>', preguntas: preguntasDensa(t, cosas, nv.colores)};
 }
-function preguntasDensa(t, cosas){
+function preguntasDensa(t, cosas, nColores){
+  const indices = Array.from({length: nColores}, (_, k) => k);
   const cuenta = f => cosas.filter(f).length, color = (c, genero) => DENSA_COLORES[c][genero === 'f' ? 2 : 1];
   const q = (texto, buena, opciones) => ({texto: texto, buena: String(buena), opciones: shuffle(opciones.map(String))});
   const numero = (texto, n) => {
@@ -1309,39 +1313,55 @@ function preguntasDensa(t, cosas){
   const bolsa = [];
   t.cosas.forEach(([nombre, g], i) => {
     [0, 1].forEach(z => {
-      const c = azarDe([0, 1, 2, 3]);
+      const c = azarDe(indices);
       bolsa.push(numero('En el ' + t.zonas[z] + ', contando dentro y fuera, ' + cuantos(g).toLowerCase() + nombre + ' ' + color(c, g) + ' había?', cuenta(x => x.tipo === i && x.color === c && x.zona === z)));
     });
-    const c = azarDe([0, 1, 2, 3]), z = azarDe([0, 1]);
+    const c = azarDe(indices), z = azarDe([0, 1]);
     bolsa.push(numero(cuantos(g) + nombre + ' ' + color(c, g) + ' había entre ' + t.las + '?', cuenta(x => x.tipo === i && x.color === c)));
     bolsa.push(numero('En el ' + t.zonas[z] + ', ' + cuantos(g).toLowerCase() + nombre + ' había ' + t.fuera + '?', cuenta(x => x.tipo === i && x.zona === z && !x.dentro)));
     bolsa.push(numero(cuantos(g) + nombre + ' había ' + t.dentro + ', sumando ' + t.las + '?', cuenta(x => x.tipo === i && x.dentro)));
     const a = cuenta(x => x.tipo === i && x.zona === 0), b = cuenta(x => x.tipo === i && x.zona === 1);
     bolsa.push(q('¿Dónde había más ' + nombre + '?', a === b ? 'Igual en los dos' : 'En el ' + t.zonas[a > b ? 0 : 1], ['En el ' + t.zonas[0], 'En el ' + t.zonas[1], 'Igual en los dos']));
     // solo se pregunta por el color más repetido si no hay empate
-    const porColor = [0, 1, 2, 3].map(k => cuenta(x => x.tipo === i && x.color === k && x.zona === z)), max = Math.max(...porColor);
+    const porColor = indices.map(k => cuenta(x => x.tipo === i && x.color === k && x.zona === z)), max = Math.max(...porColor);
     if(porColor.filter(n => n === max).length === 1)
-      bolsa.push(q('En el ' + t.zonas[z] + ', ¿de qué color había más ' + nombre + '?', color(porColor.indexOf(max), g), [0, 1, 2, 3].map(k => color(k, g))));
+      bolsa.push(q('En el ' + t.zonas[z] + ', ¿de qué color había más ' + nombre + '?', color(porColor.indexOf(max), g), indices.map(k => color(k, g))));
   });
   const z = azarDe([0, 1]);
   bolsa.push(numero('En el ' + t.zonas[z] + ', ¿cuántas cosas había en total ' + t.fuera + '?', cuenta(x => x.zona === z && !x.dentro)));
-  return shuffle(bolsa).slice(0, 5);
+  const marcar = (lista, tipo) => lista.map(p => Object.assign(p, {tipo: tipo}));
+  const posicion = [];
+  t.cosas.forEach(([nombre, g], i) => [0, 1].forEach(zz => {
+    const izq = azarDe([true, false]);
+    posicion.push(numero('En el ' + t.zonas[zz] + ', ' + cuantos(g).toLowerCase() + nombre + ' había dentro de las líneas, en la mitad ' + (izq ? 'izquierda' : 'derecha') + '?',
+      cuenta(x => x.tipo === i && x.zona === zz && x.dentro && x.izq === izq)));
+  }));
+  // una de posición siempre; las demás, de cantidades, colores y comparaciones
+  const resto = marcar(shuffle(bolsa).slice(0, 4), 'Cantidades y colores');
+  resto.forEach(p => { if(/^¿Dónde había más|de qué color/.test(p.texto) || /¿de qué color/.test(p.texto)) p.tipo = 'Comparar'; });
+  return shuffle(resto.concat(marcar(shuffle(posicion).slice(0, 1), 'Posición')));
 }
 // Cada intento: dos fotos y dos imágenes de detalles, cinco preguntas por imagen.
 function repartoPsico(){
-  const fotos = shuffle(PSICO_FOTOS.slice()).slice(0, 2).map(f => ({src: f.src, preguntas: shuffle(f.preguntas.slice()).slice(0, 5).map(p => ({texto: p[0], buena: p[1], opciones: shuffle(p.slice(1))}))}));
+  const fotos = shuffle(PSICO_FOTOS.slice()).slice(0, 2).map(f => ({src: f.src, preguntas: shuffle(f.preguntas.slice()).slice(0, 5).map(p => ({texto: p[0], buena: p[1], opciones: shuffle(p.slice(1)), tipo: 'Fotos'}))}));
   const densas = shuffle(DENSAS.slice()).slice(0, 2).map(t => crearDensa(t));
   return shuffle(fotos.concat(densas));
 }
 function renderPsico(){
   _psico = null;
-  const hist = resultadosMapa('f11_psico').slice(0, 15).map(r => '<div class="stat-row"><span>' + fechaCorta(r.t) + '</span><span><strong>' + numeroSeguro(r.n) + '/' + PSICO_PREGUNTAS + '</strong> · ' + fmt(numeroSeguro(r.n) * 0.05) + ' de 1</span></div>').join('') || '<div class="info-text">Todavía no has hecho ninguno.</div>';
+  const hist = resultadosMapa('f11_psico').slice(0, 15).map(r => '<div class="stat-row"><span>' + fechaCorta(r.t) + (PSICO_NIVELES[r.nv] ? ' · ' + PSICO_NIVELES[r.nv].nombre : '') + '</span><span><strong>' + numeroSeguro(r.n) + '/' + PSICO_PREGUNTAS + '</strong> · ' + fmt(numeroSeguro(r.n) * 0.05) + ' de 1</span></div>').join('') || '<div class="info-text">Todavía no has hecho ninguno.</div>';
   if(!pintarSeccion('<div class="card"><h2>🧠 Psicotécnico</h2><div class="info-text">Miras una imagen con muchos detalles, te quedas con todo lo que puedas y luego respondes de memoria. 4 imágenes, ' + PSICO_PREGUNTAS + ' preguntas.</div>' +
+    '<label for="pNivel">Dificultad (campos dibujados)</label><select id="pNivel">' + Object.keys(PSICO_NIVELES).map(k => '<option value="' + k + '"' + (k === nivelPsico() ? ' selected' : '') + '>' + PSICO_NIVELES[k].nombre + '</option>').join('') + '</select>' +
     '<label for="pSeg">Segundos para mirar cada imagen</label><select id="pSeg">' + PSICO_SEGUNDOS.map(n => '<option value="' + n + '"' + (n === segundosPsico() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' +
-    '<button type="button" class="btn-primary btn-lg" id="pEmpezar" style="width:100%;margin-top:12px;">EMPEZAR</button></div><div class="card"><h2>Tus resultados</h2>' + hist + '</div>')) return;
+    '<button type="button" class="btn-primary btn-lg" id="pEmpezar" style="width:100%;margin-top:12px;">EMPEZAR</button></div>' +
+    '<div class="card"><details><summary><strong>Cómo mirar el minuto</strong></summary><ol style="padding-left:20px;">' +
+    ['0–20 s: cuenta por tipo y color, primero el campo de arriba y luego el de abajo.', '20–35 s: dentro y fuera de las líneas, mitad izquierda y derecha.', '35–50 s: números y textos: dorsales, marcador, minuto, publicidad.', '50–60 s: cierra los ojos, repítelo y mira solo lo que dudes.']
+      .map(x => '<li>' + x + '</li>').join('') + '</ol><div class="info-text">Di las cifras para ti en grupos («rojos: 3 balones, 2 conos»). No intentes verlo todo a la vez.</div></details></div>' +
+    '<div class="card"><h2>Tus resultados</h2>' + hist + '</div>')) return;
+  document.getElementById('pNivel').addEventListener('change', ev => guardarJSON('f11_psico_nivel', ev.target.value));
   PSICO_FOTOS.forEach(f => { new Image().src = f.src; });
   document.getElementById('pSeg').addEventListener('change', ev => guardarJSON('f11_psico_seg', Number(ev.target.value)));
-  document.getElementById('pEmpezar').addEventListener('click', () => { _psico = {i: 0, foto: 0, q: 0, aciertos: 0, seg: segundosPsico(), fotos: repartoPsico(), falladas: []}; mostrarFotoPsico(); });
+  document.getElementById('pEmpezar').addEventListener('click', () => { _psico = {i: 0, foto: 0, q: 0, aciertos: 0, nivel: nivelPsico(), tipos: {}, seg: segundosPsico(), fotos: repartoPsico(), falladas: []}; mostrarFotoPsico(); });
 }
 function mostrarFotoPsico(){
   const e = _psico; if(!e) return;
@@ -1373,6 +1393,7 @@ function mostrarPreguntaPsico(){
   if(!pintarSeccion('<div class="card"><span class="badge">Pregunta ' + (e.i + 1) + ' / ' + PSICO_PREGUNTAS + '</span><div class="enunciado">' + q.texto + '</div>' + q.opciones.map((o, j) => '<button class="opcion" data-op="' + j + '">' + o + '</button>').join('') + '</div>')) return;
   app.querySelectorAll('[data-op]').forEach(b => b.addEventListener('click', () => {
     const dada = q.opciones[Number(b.dataset.op)];
+    const t = e.tipos[q.tipo] || (e.tipos[q.tipo] = {ok: 0, total: 0}); t.total++; if(dada === q.buena) t.ok++;
     if(dada === q.buena) e.aciertos++; else e.falladas.push({texto: q.texto, dada: dada, buena: q.buena, src: foto.src, svg: foto.svg});
     e.i++; e.q++;
     if(e.q < foto.preguntas.length){ mostrarPreguntaPsico(); return; }
@@ -1382,8 +1403,9 @@ function mostrarPreguntaPsico(){
 }
 function terminarPsico(){
   const e = _psico;
-  guardarEnMapa('f11_psico', nuevoId(), {n: e.aciertos});
+  guardarEnMapa('f11_psico', nuevoId(), {n: e.aciertos, nv: e.nivel});
   pintarSeccion('<div class="card"><h2>Resultado: ' + e.aciertos + ' / ' + PSICO_PREGUNTAS + ' · ' + fmt(e.aciertos * 0.05) + ' de 1</h2>' +
+    Object.keys(e.tipos).map(k => '<div class="stat-row"><span>' + k + '</span><span><strong>' + e.tipos[k].ok + '/' + e.tipos[k].total + '</strong></span></div>').join('') +
     e.falladas.map(f => '<div class="review-item"><div>' + f.texto + '</div><div class="info-text">Pusiste ' + f.dada + ' · Era <strong>' + f.buena + '</strong></div><details><summary>Ver la imagen</summary>' + (f.svg || '<img src="' + f.src + '" alt="Foto de la pregunta" loading="lazy" style="width:100%;border-radius:8px;">') + '</details></div>').join('') +
     '<button type="button" class="btn-primary" id="pOtra" style="width:100%;margin-top:10px;">VOLVER</button></div>');
   document.getElementById('pOtra').addEventListener('click', renderPsico);
