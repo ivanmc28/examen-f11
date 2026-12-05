@@ -306,7 +306,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261205-164518';
+const APP_VERSION = '20261205-170226';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -1259,22 +1259,20 @@ const DENSA_COLORES = [['#e53935','rojos','rojas'],['#1e88e5','azules','azules']
 function svgBalon(x, y, c){ return '<circle cx="' + x + '" cy="' + y + '" r="10" fill="' + c + '" stroke="#000" stroke-width="1.5"/><path d="M' + x + ' ' + (y - 4) + 'l4 3l-1.5 5h-5l-1.5-5z" fill="#000"/>'; }
 function svgCono(x, y, c){ return '<path d="M' + x + ' ' + (y - 11) + 'L' + (x + 10) + ' ' + (y + 9) + 'H' + (x - 10) + 'Z" fill="' + c + '" stroke="#000" stroke-width="1.5"/><rect x="' + (x - 12) + '" y="' + (y + 8) + '" width="24" height="3" fill="' + c + '" stroke="#000"/>'; }
 function svgPeto(x, y, c){ return '<path d="M' + (x - 10) + ' ' + (y - 10) + 'h6q4 6 8 0h6l0 8l-4 1v11h-12v-11l-4-1z" fill="' + c + '" stroke="#000" stroke-width="1.5"/>'; }
-function svgCoche(x, y, c){ return '<rect x="' + (x - 8) + '" y="' + (y - 12) + '" width="16" height="24" rx="5" fill="' + c + '" stroke="#000" stroke-width="1.5"/><rect x="' + (x - 5) + '" y="' + (y - 6) + '" width="10" height="6" fill="#37474f"/><rect x="' + (x - 5) + '" y="' + (y + 4) + '" width="10" height="4" fill="#37474f"/>'; }
-function svgMoto(x, y, c){ return '<circle cx="' + x + '" cy="' + (y - 9) + '" r="4" fill="#111"/><circle cx="' + x + '" cy="' + (y + 9) + '" r="4" fill="#111"/><ellipse cx="' + x + '" cy="' + y + '" rx="5" ry="8" fill="' + c + '" stroke="#000"/><path d="M' + (x - 8) + ' ' + (y - 6) + 'h16" stroke="#000" stroke-width="2"/>'; }
-function svgParaguas(x, y, c){ return '<circle cx="' + x + '" cy="' + y + '" r="11" fill="' + c + '" stroke="#000" stroke-width="1.5"/><path d="M' + (x - 11) + ' ' + y + 'h22M' + x + ' ' + (y - 11) + 'v22" stroke="#000"/>'; }
+function svgJugador(x, y, c){ return '<ellipse cx="' + x + '" cy="' + y + '" rx="12" ry="7" fill="' + c + '" stroke="#000" stroke-width="1.5"/><circle cx="' + x + '" cy="' + y + '" r="5" fill="#e0ac86" stroke="#000"/>'; }
+function svgBanderin(x, y, c){ return '<path d="M' + (x - 6) + ' ' + (y + 12) + 'V' + (y - 11) + '" stroke="#000" stroke-width="3"/><path d="M' + (x - 5) + ' ' + (y - 11) + 'l15 6l-15 7z" fill="' + c + '" stroke="#000" stroke-width="1.5"/>'; }
+function svgPorteria(x, y, c){ return '<path d="M' + (x - 11) + ' ' + (y + 8) + 'V' + (y - 8) + 'H' + (x + 11) + 'V' + (y + 8) + '" fill="none" stroke="#000" stroke-width="6"/><path d="M' + (x - 11) + ' ' + (y + 8) + 'V' + (y - 8) + 'H' + (x + 11) + 'V' + (y + 8) + '" fill="none" stroke="' + c + '" stroke-width="3.5"/>'; }
+function svgTarjeta(x, y, c){ return '<rect x="' + (x - 7) + '" y="' + (y - 10) + '" width="14" height="20" rx="2" fill="' + c + '" stroke="#000" stroke-width="1.5"/>'; }
 function svgBotella(x, y, c){ return '<rect x="' + (x - 6) + '" y="' + (y - 5) + '" width="12" height="17" rx="3" fill="' + c + '" stroke="#000" stroke-width="1.5"/><rect x="' + (x - 3) + '" y="' + (y - 12) + '" width="6" height="7" fill="#222"/>'; }
 function svgBota(x, y, c){ return '<path d="M' + (x - 8) + ' ' + (y - 10) + 'h8v10q10 0 10 7v3h-18z" fill="' + c + '" stroke="#000" stroke-width="1.5"/><path d="M' + (x - 6) + ' ' + (y + 12) + 'v-2M' + x + ' ' + (y + 12) + 'v-2M' + (x + 6) + ' ' + (y + 12) + 'v-2" stroke="#000" stroke-width="2"/>'; }
+// Los tres temas son campos de fútbol; cambia lo que hay en ellos.
+const CAMPO_MARCAS = '<path d="M200 40v190M50 95h40v80h-40M350 95h-40v80h40" stroke="#fff" stroke-width="2" fill="none"/><circle cx="200" cy="135" r="32" stroke="#fff" stroke-width="2" fill="none"/>';
 const DENSAS = [
- {id:'campos', zonas:['campo de arriba','campo de abajo'], las:'los dos campos', dentro:'dentro de las líneas', fuera:'fuera de las líneas', suelo:'#6d4c41', interior:'#2e7d32',
-  cosas:[['balones','m',svgBalon],['conos','m',svgCono],['petos','m',svgPeto]],
-  marcas:'<path d="M200 40v190M50 95h40v80h-40M350 95h-40v80h40" stroke="#fff" stroke-width="2" fill="none"/><circle cx="200" cy="135" r="32" stroke="#fff" stroke-width="2" fill="none"/>'},
- {id:'aparcamiento', zonas:['aparcamiento de arriba','aparcamiento de abajo'], las:'los dos aparcamientos', dentro:'dentro del recinto', fuera:'fuera del recinto', suelo:'#7cb342', interior:'#607d8b',
-  cosas:[['coches','m',svgCoche],['motos','f',svgMoto],['paraguas','m',svgParaguas]],
-  marcas:'<path d="M50 135h300M110 40v30M190 40v30M270 40v30M110 230v-30M190 230v-30M270 230v-30" stroke="#fff" stroke-width="2" stroke-dasharray="8 6" fill="none"/>'},
- {id:'almacen', zonas:['almacén de arriba','almacén de abajo'], las:'los dos almacenes', dentro:'sobre la alfombra', fuera:'fuera de la alfombra', suelo:'#8d8d8d', interior:'#8d6e63',
-  cosas:[['botellas','f',svgBotella],['botas','f',svgBota],['balones','m',svgBalon]],
-  marcas:'<rect x="56" y="46" width="288" height="178" fill="none" stroke="#d7ccc8" stroke-width="3" stroke-dasharray="4 4"/>'}
-];
+  {id:'entreno', cosas:[['balones','m',svgBalon],['conos','m',svgCono],['petos','m',svgPeto]]},
+  {id:'partido', cosas:[['jugadores','m',svgJugador],['banderines','m',svgBanderin],['balones','m',svgBalon]]},
+  {id:'material', cosas:[['botellas','f',svgBotella],['botas','f',svgBota],['tarjetas','f',svgTarjeta]]},
+  {id:'ejercicios', cosas:[['porterías pequeñas','f',svgPorteria],['conos','m',svgCono],['jugadores','m',svgJugador]]}
+].map(t => Object.assign(t, {zonas:['campo de arriba','campo de abajo'], las:'los dos campos', dentro:'dentro de las líneas', fuera:'fuera de las líneas', suelo:'#6d4c41', interior:'#2e7d32', marcas: CAMPO_MARCAS}));
 // casillas de una zona de 400×270: dentro del recuadro y en el margen de fuera
 function casillasZona(){
   const dentro = [], fuera = [];
