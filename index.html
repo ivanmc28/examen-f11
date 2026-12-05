@@ -306,7 +306,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261205-161752';
+const APP_VERSION = '20261205-161945';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -1383,20 +1383,129 @@ function preguntasEscena(e){
   const propias = shuffle(e.propias.slice()).slice(0, 2).map(p => q(p.texto, p.buena, p.malas));
   return shuffle(propias.concat(shuffle(comunes).slice(0, PSICO_POR_ESCENA - propias.length)));
 }
+// Láminas de árbitros (no son jugadas): dibujo propio y sus cinco preguntas.
+const LAMINA_COLORES = [['amarilla','#fdd835','#111'],['roja','#e53935','#fff'],['azul','#1e88e5','#fff'],['verde','#43a047','#fff'],['blanca','#fafafa','#111'],['naranja','#fb8c00','#111'],['morada','#8e24aa','#fff']];
+const LAMINA_CAMISETAS = [['negra','#212121'],['amarilla','#fbc02d'],['roja','#c62828'],['azul','#1565c0'],['verde','#2e7d32'],['rosa','#ec407a']];
+function enMasculino(c){ return c === 'naranja' ? c : c.replace(/a$/, 'o'); }
+function svgArbitro(x, y, camiseta, extras){
+  const o = extras || {};
+  let s = '<circle cx="' + x + '" cy="' + y + '" r="18" fill="#e0ac86"/>' +
+    '<rect x="' + (x - 28) + '" y="' + (y + 18) + '" width="56" height="62" rx="8" fill="' + camiseta + '" stroke="#fff" stroke-width="2"/>' +
+    '<path d="M' + (x - 14) + ' ' + (y + 80) + 'L' + (x - 18) + ' ' + (y + 112) + 'M' + (x + 14) + ' ' + (y + 80) + 'L' + (x + 18) + ' ' + (y + 112) + '" stroke="#111" stroke-width="10"/>';
+  if(o.pinganillo) s += '<g class="pinganillo"><circle cx="' + (x + 18) + '" cy="' + y + '" r="6" fill="#000" stroke="#fff"/><path d="M' + (x + 18) + ' ' + (y + 5) + 'Q' + (x + 16) + ' ' + (y + 14) + ' ' + (x + 4) + ' ' + (y + 11) + '" stroke="#000" stroke-width="3" fill="none"/></g>';
+  if(o.gorra) s += '<path d="M' + (x - 18) + ' ' + (y - 8) + 'Q' + x + ' ' + (y - 34) + ' ' + (x + 18) + ' ' + (y - 8) + 'L' + (x + 30) + ' ' + (y - 8) + 'L' + (x + 30) + ' ' + (y - 5) + 'L' + (x - 18) + ' ' + (y - 5) + 'Z" fill="#1565c0"/>';
+  if(o.gafas) s += '<g stroke="#111" stroke-width="2" fill="none"><circle cx="' + (x - 7) + '" cy="' + (y - 2) + '" r="5"/><circle cx="' + (x + 7) + '" cy="' + (y - 2) + '" r="5"/><path d="M' + (x - 2) + ' ' + (y - 2) + 'h4"/></g>';
+  return s;
+}
+function svgLamina(cuerpo, fondo){ return '<svg viewBox="0 0 400 300" role="img" aria-label="Lámina de memoria" style="width:100%;height:auto;border-radius:8px;"><rect width="400" height="300" fill="' + (fondo || '#455a64') + '"/>' + cuerpo + '</svg>'; }
+function preguntaPsicoDe(texto, buena, malas){
+  return {texto: texto, buena: String(buena), opciones: shuffle([String(buena)].concat(shuffle(Array.from(new Set(malas.map(String))).filter(x => x !== String(buena))).slice(0, 3)))};
+}
+// dos árbitros, cada uno con cinco piezas numeradas de colores (tarjetas o banderines) y algo que los distingue
+function laminaDos(clase, singular, pintar, distintivos){
+  const camisetas = shuffle(LAMINA_CAMISETAS.slice()).slice(0, 2), numeros = shuffle(Array.from({length: 30}, (_, k) => k + 1));
+  const lados = ['izquierda','derecha'], marcas = shuffle(distintivos.slice()).slice(0, 2), conMarca = [0, 1].map(i => marcas[i]);
+  const dos = [0, 1].map(i => ({camiseta: camisetas[i], piezas: shuffle(LAMINA_COLORES.slice()).slice(0, 5).map(c => ({color: c, n: numeros.pop()}))}));
+  let cuerpo = '';
+  dos.forEach((a, i) => {
+    const cx = 100 + i * 200, extras = {}; extras[conMarca[i][0]] = true;
+    cuerpo += svgArbitro(cx, 40, a.camiseta[1], extras);
+    a.piezas.forEach((p, k) => { cuerpo += '<g class="' + clase + '" data-lado="' + i + '" data-color="' + p.color[0] + '" data-n="' + p.n + '">' + pintar(cx - 94 + k * 38, 180, p) + '</g>'; });
+  });
+  cuerpo += '<line x1="200" y1="0" x2="200" y2="300" stroke="#fff" stroke-dasharray="6 6"/>';
+  const piezas = dos[0].piezas.concat(dos[1].piezas), todos = piezas.map(p => p.n), nombresColor = LAMINA_COLORES.map(c => c[0]);
+  const el = singular === 'tarjeta' ? {art: 'la tarjeta', un: 'ninguna tarjeta', color: c => c} : {art: 'el banderín', un: 'ningún banderín', color: enMasculino};
+  const i = azar(2), j = 1 - i, a = dos[i], b = dos[j], pa = shuffle(a.piezas.slice()), pb = shuffle(b.piezas.slice());
+  const faltan = nombresColor.filter(c => !b.piezas.some(p => p.color[0] === c)), k = azar(2);
+  const preguntas = [
+    preguntaPsicoDe('¿Qué número tenía ' + el.art + ' ' + el.color(pa[0].color[0]) + ' del árbitro de la ' + lados[i] + '?', pa[0].n, todos),
+    preguntaPsicoDe('¿De qué color era ' + el.art + ' con el número ' + pb[0].n + '?', el.color(pb[0].color[0]), nombresColor.map(el.color)),
+    preguntaPsicoDe('¿Cuál de los dos árbitros llevaba ' + conMarca[k][1] + '?', 'El de la ' + lados[k], ['El de la ' + lados[1 - k], 'Los dos', 'Ninguno']),
+    preguntaPsicoDe('¿De qué color NO tenía ' + el.un + ' el árbitro de la ' + lados[j] + '?', el.color(faltan[azar(faltan.length)]), b.piezas.map(p => el.color(p.color[0]))),
+    azar(2) ? preguntaPsicoDe('¿De qué color era la camiseta del árbitro de la ' + lados[i] + '?', a.camiseta[0], LAMINA_CAMISETAS.map(c => c[0]))
+      : preguntaPsicoDe('¿Cuánto suman ' + (singular === 'tarjeta' ? 'las tarjetas ' : 'los banderines ') + el.color(pa[1].color[0]) + ' y ' + el.color(pa[2].color[0]) + ' del árbitro de la ' + lados[i] + '?', pa[1].n + pa[2].n, [pa[1].n + pa[2].n - 2, pa[1].n + pa[2].n - 1, pa[1].n + pa[2].n + 1, pa[1].n + pa[2].n + 3, pa[1].n + pa[2].n + 10])
+  ];
+  return {svg: svgLamina(cuerpo), preguntas: preguntas, distintivos: conMarca.map(m => m[1])};
+}
+const LAMINAS = {
+  tarjetas: {titulo: 'Árbitros con tarjetas', crear(){
+    return laminaDos('tarjetaNum', 'tarjeta', (x, y, p) => '<rect x="' + x + '" y="' + y + '" width="34" height="50" rx="4" fill="' + p.color[1] + '" stroke="#000"/>' + svgTexto(x + 17, y + 31, p.n, 17, p.color[2]),
+      [['pinganillo','pinganillo'],['gafas','gafas']]);
+  }},
+  banderines: {titulo: 'Asistentes con banderines', crear(){
+    return laminaDos('banderinNum', 'banderin', (x, y, p) => '<line x1="' + (x + 2) + '" y1="' + y + '" x2="' + (x + 2) + '" y2="' + (y + 78) + '" stroke="#eee" stroke-width="3"/><rect x="' + (x + 4) + '" y="' + y + '" width="30" height="30" fill="' + p.color[1] + '" stroke="#000"/>' + svgTexto(x + 19, y + 21, p.n, 15, p.color[2]),
+      [['pinganillo','pinganillo'],['gorra','gorra']]);
+  }},
+  equipo: {titulo: 'Equipo arbitral', crear(){
+    const camisetas = shuffle(LAMINA_CAMISETAS.slice()).slice(0, 4);
+    const cosas = shuffle([['un silbato', x => '<rect x="' + (x - 12) + '" y="206" width="22" height="14" rx="6" fill="#eceff1" stroke="#000"/><rect x="' + (x + 8) + '" y="208" width="10" height="7" fill="#eceff1" stroke="#000"/>'],
+      ['un balón', x => '<circle cx="' + x + '" cy="214" r="15" fill="#fff" stroke="#000" stroke-width="3"/>'],
+      ['un banderín', x => '<line x1="' + (x - 8) + '" y1="196" x2="' + (x - 8) + '" y2="244" stroke="#eee" stroke-width="3"/><rect x="' + (x - 6) + '" y="196" width="24" height="18" fill="#fdd835" stroke="#000"/>'],
+      ['una tarjeta', x => '<rect x="' + (x - 11) + '" y="198" width="22" height="32" rx="3" fill="#e53935" stroke="#000"/>']]);
+    const auricular = azar(4), dorsales = shuffle(Array.from({length: 18}, (_, k) => k + 2)).slice(0, 4);
+    let cuerpo = '';
+    for(let i = 0; i < 4; i++){
+      const x = 52 + i * 99;
+      cuerpo += '<g class="juez" data-camiseta="' + camisetas[i][0] + '" data-cosa="' + cosas[i][0] + '">' + svgArbitro(x, 60, camisetas[i][1], {pinganillo: i === auricular}) + svgTexto(x, 118, dorsales[i], 22, '#fff') + cosas[i][1](x) + '</g>';
+    }
+    const nombres = camisetas.map(c => c[0]), orden = ['primero','segundo','tercero','cuarto'];
+    const k = shuffle([0, 1, 2, 3]);
+    return {svg: svgLamina(cuerpo, '#1b5e20'), preguntas: [
+      preguntaPsicoDe('Empezando por la izquierda, ¿qué árbitro llevaba pinganillo?', 'El ' + orden[auricular], orden.map(o => 'El ' + o)),
+      preguntaPsicoDe('¿Qué tenía debajo el árbitro de camiseta ' + nombres[k[0]] + '?', cosas[k[0]][0], cosas.map(c => c[0])),
+      preguntaPsicoDe('¿De qué color era la camiseta del que tenía ' + cosas[k[1]][0] + '?', nombres[k[1]], nombres),
+      preguntaPsicoDe('¿Qué número llevaba el árbitro de camiseta ' + nombres[k[2]] + '?', dorsales[k[2]], dorsales.concat([dorsales[k[2]] + 1, dorsales[k[2]] + 2])),
+      preguntaPsicoDe('Empezando por la izquierda, ¿de qué color era la camiseta del ' + orden[k[3]] + '?', nombres[k[3]], LAMINA_CAMISETAS.map(c => c[0]))
+    ]};
+  }},
+  mesa: {titulo: 'La mesa del vestuario', crear(){
+    const monedas = 2 + azar(5), silbatos = shuffle(LAMINA_COLORES.slice()).slice(0, 2 + azar(3)), banderin = shuffle(LAMINA_COLORES.slice())[0];
+    const hora = String(10 + azar(10)) + ':' + String(azar(12) * 5).padStart(2, '0'), pagina = 12 + azar(80), tarjetas = 2 + azar(4);
+    let cuerpo = '<rect x="12" y="12" width="376" height="276" rx="12" fill="#8d6e63"/>';
+    silbatos.forEach((c, i) => { const x = 40 + i * 70; cuerpo += '<g class="silbato"><rect x="' + x + '" y="40" width="38" height="24" rx="10" fill="' + c[1] + '" stroke="#000"/><rect x="' + (x + 32) + '" y="44" width="18" height="12" fill="' + c[1] + '" stroke="#000"/></g>'; });
+    for(let i = 0; i < monedas; i++) cuerpo += '<circle class="moneda" cx="' + (44 + (i % 3) * 34) + '" cy="' + (112 + Math.floor(i / 3) * 34) + '" r="14" fill="#ffca28" stroke="#6d4c00" stroke-width="2"/>';
+    cuerpo += '<rect x="170" y="100" width="92" height="50" rx="10" fill="#111"/>' + svgTexto(216, 133, hora, 24, '#69f0ae');
+    cuerpo += '<rect x="290" y="94" width="72" height="92" fill="#fffde7" stroke="#000"/>' + svgTexto(326, 148, pagina, 26, '#111');
+    for(let i = 0; i < tarjetas; i++) cuerpo += '<rect class="tarjetaMesa" x="' + (40 + i * 36) + '" y="205" width="28" height="42" rx="3" fill="' + (i % 2 ? '#e53935' : '#fdd835') + '" stroke="#000"/>';
+    cuerpo += '<line x1="270" y1="205" x2="270" y2="268" stroke="#eee" stroke-width="4"/><rect x="273" y="205" width="56" height="34" fill="' + banderin[1] + '" stroke="#000"/>';
+    const usados = silbatos.map(c => c[0]), sin = LAMINA_COLORES.map(c => c[0]).filter(c => usados.indexOf(c) === -1);
+    const otraHora = (h, m) => String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'), [hh, mm] = hora.split(':').map(Number);
+    const preguntas = shuffle([
+      preguntaPsicoDe('¿Cuántas monedas había en la mesa?', monedas, [1, 2, 3, 4, 5, 6, 7]),
+      preguntaPsicoDe('¿Cuántos silbatos había?', silbatos.length, [1, 2, 3, 4, 5]),
+      preguntaPsicoDe('¿Qué hora marcaba el reloj?', hora, [otraHora(hh, (mm + 5) % 60), otraHora(hh, (mm + 50) % 60), otraHora(hh + 1, mm), otraHora(hh - 1, mm)]),
+      preguntaPsicoDe('¿Qué número estaba escrito en la libreta?', pagina, [pagina - 10, pagina - 1, pagina + 1, pagina + 10]),
+      preguntaPsicoDe('¿De qué color NO había silbato?', sin[azar(sin.length)], usados.concat(sin.slice(0, 1))),
+      preguntaPsicoDe('¿De qué color era el banderín?', enMasculino(banderin[0]), LAMINA_COLORES.map(c => enMasculino(c[0]))),
+      preguntaPsicoDe('¿Cuántas tarjetas había sobre la mesa?', tarjetas, [1, 2, 3, 4, 5, 6])
+    ]).slice(0, 5);
+    return {svg: svgLamina(cuerpo, '#37474f'), preguntas: preguntas};
+  }}
+};
+// Cada intento mezcla dos jugadas y dos láminas de árbitros.
+function tiposPsico(){
+  const j = shuffle(Object.keys(ESCENAS)).slice(0, 2), l = shuffle(Object.keys(LAMINAS)).slice(0, 2);
+  return shuffle(j.concat(l));
+}
+function crearEscena(tipo){
+  if(LAMINAS[tipo]){ const l = LAMINAS[tipo].crear(); return {dibujo: l.svg, preguntas: shuffle(l.preguntas)}; }
+  const e = nuevaEscena(tipo);
+  return {dibujo: dibujoEscena(e), preguntas: preguntasEscena(e)};
+}
 function segundosPsico(){ const n = Number(leerJSON('f11_psico_seg', 20)); return PSICO_SEGUNDOS.indexOf(n) !== -1 ? n : 20; }
 function renderPsico(){
   _psico = null;
   const hist = resultadosMapa('f11_psico').slice(0, 15).map(r => '<div class="stat-row"><span>' + fechaCorta(r.t) + '</span><span><strong>' + numeroSeguro(r.n) + '/' + PSICO_PREGUNTAS + '</strong> · ' + fmt(numeroSeguro(r.n) * 0.05) + ' de 1</span></div>').join('') || '<div class="info-text">Todavía no has hecho ninguno.</div>';
-  if(!pintarSeccion('<div class="card"><h2>🧠 Psicotécnico</h2><div class="info-text">Ves una escena de partido y luego respondes de memoria. En cada intento salen escenas distintas: disputa, córner, falta, penalti, cambio, gol, saque de banda o lesión. ' + PSICO_PREGUNTAS / PSICO_POR_ESCENA + ' escenas, ' + PSICO_PREGUNTAS + ' preguntas. Escenas dibujadas por la app.</div>' +
+  if(!pintarSeccion('<div class="card"><h2>🧠 Psicotécnico</h2><div class="info-text">Ves una imagen y luego respondes de memoria. En cada intento salen dos jugadas y dos láminas de árbitros, distintas cada vez. ' + PSICO_PREGUNTAS / PSICO_POR_ESCENA + ' escenas, ' + PSICO_PREGUNTAS + ' preguntas. Escenas dibujadas por la app.</div>' +
     '<label for="pSeg">Segundos para mirar cada escena</label><select id="pSeg">' + PSICO_SEGUNDOS.map(n => '<option value="' + n + '"' + (n === segundosPsico() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' +
     '<button type="button" class="btn-primary btn-lg" id="pEmpezar" style="width:100%;margin-top:12px;">EMPEZAR</button></div><div class="card"><h2>Tus resultados</h2>' + hist + '</div>')) return;
   document.getElementById('pSeg').addEventListener('change', ev => guardarJSON('f11_psico_seg', Number(ev.target.value)));
-  document.getElementById('pEmpezar').addEventListener('click', () => { _psico = {i: 0, aciertos: 0, seg: segundosPsico(), preguntas: [], falladas: [], tipos: shuffle(Object.keys(ESCENAS))}; mostrarEscena(); });
+  document.getElementById('pEmpezar').addEventListener('click', () => { _psico = {i: 0, aciertos: 0, seg: segundosPsico(), preguntas: [], falladas: [], tipos: tiposPsico()}; mostrarEscena(); });
 }
 function mostrarEscena(){
   const e = _psico; if(!e) return;
-  const escena = nuevaEscena(e.tipos[e.i / PSICO_POR_ESCENA]);
-  e.dibujo = dibujoEscena(escena); e.preguntas = preguntasEscena(escena);
+  const escena = crearEscena(e.tipos[e.i / PSICO_POR_ESCENA]);
+  e.dibujo = escena.dibujo; e.preguntas = escena.preguntas;
   let quedan = e.seg;
   if(!pintarSeccion('<div class="card" id="pCaja"><span class="badge">Escena ' + (e.i / PSICO_POR_ESCENA + 1) + ' / ' + PSICO_PREGUNTAS / PSICO_POR_ESCENA + '</span> <span class="badge" id="pReloj">' + quedan + ' s</span><div style="margin-top:10px;">' + e.dibujo + '</div></div>')) return;
   const caja = document.getElementById('pCaja');
