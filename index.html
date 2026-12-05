@@ -306,7 +306,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261205-201605';
+const APP_VERSION = '20261205-202558';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -1183,23 +1183,29 @@ function textoRespuesta(clase, r){
   if(!completa(clase, r)) return 'sin contestar';
   return c[0][r[0]] + (clase === 'o' && r[0] === 0 ? '' : ' · ' + c[1][r[1]]);
 }
+// Dos columnas del mismo tamaño y con todas las opciones siempre a la vista.
+const TITULOS_COL = {f: ['Decisión técnica', 'Decisión disciplinaria'], o: ['Fuera de juego', 'Tipo']};
 function filaRespuesta(clave, clase, r){
   const c = columnasDe(clase);
-  const grupo = col => '<div class="toggle-config" style="flex-wrap:wrap;margin-bottom:6px;">' + c[col].map((t, k) => '<button type="button" data-fila="' + clave + '" data-col="' + col + '" data-val="' + k + '" class="' + (r && r[col] === k ? 'active' : '') + '">' + t + '</button>').join('') + '</div>';
-  return grupo(0) + (clase === 'f' || (r && r[0] === 1) ? grupo(1) : '');
+  const columna = col => '<div style="display:flex;flex-direction:column;min-width:0;"><div class="info-text" style="text-align:center;margin-bottom:4px;">' + TITULOS_COL[clase][col] + '</div>' +
+    '<div class="toggle-config" style="flex-direction:column;flex:1;' + (clase === 'o' && col === 1 && r && r[0] === 0 ? 'opacity:.4;' : '') + '">' +
+    c[col].map((t, k) => '<button type="button" data-fila="' + clave + '" data-col="' + col + '" data-val="' + k + '" class="' + (r && r[col] === k ? 'active' : '') + '" style="flex:1;width:100%;min-height:44px;">' + t + '</button>').join('') + '</div></div>';
+  return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' + columna(0) + columna(1) + '</div>';
 }
-// pulsa una opción dentro de «respuestas» y devuelve true si hay que repintar la fila
-function marcarRespuesta(respuestas, boton){
+// marcar un tipo ya implica «fuera de juego»; marcar «no fuera de juego» quita el tipo
+function marcarRespuesta(respuestas, boton, clase){
   const clave = boton.dataset.fila, col = Number(boton.dataset.col), val = Number(boton.dataset.val);
   const r = respuestas[clave] || [null, null];
   r[col] = val;
+  if(clase === 'o' && col === 1) r[0] = 1;
+  if(clase === 'o' && col === 0 && val === 0) r[1] = null;
   respuestas[clave] = r;
 }
 function activarFilas(respuestas, claseDe, alCambiar){
   app.querySelectorAll('[data-caja]').forEach(caja => caja.addEventListener('click', ev => {
     const b = ev.target.closest('[data-fila]'); if(!b) return;
-    marcarRespuesta(respuestas, b);
     const clave = caja.dataset.caja;
+    marcarRespuesta(respuestas, b, claseDe(clave));
     caja.innerHTML = filaRespuesta(clave, claseDe(clave), respuestas[clave]);
     if(alCambiar) alCambiar();
   }));
