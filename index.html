@@ -306,7 +306,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261205-115344';
+const APP_VERSION = '20261205-120005';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -698,7 +698,7 @@ function resumenSesion(s, c){
   let h = '';
   if(sp) h += '<div class="stat-row"><span>Sprints: ' + s.s.map(x => fmt(x)).join(' · ') + ' → media <strong>' + fmt(sp.media, 3) + '</strong></span><span>' + textoNota(sp, 6) + '</span></div>';
   if(yo) h += '<div class="stat-row"><span>Yo-Yo: <strong>' + escHtml(s.y) + '</strong></span><span>' + textoNota(yo, 12) + '</span></div>' +
-    (yo.siguiente ? '<div class="info-text">Llegando a ' + yo.siguiente[0] + ' serían ' + yo.siguiente[1] + ' puntos de Yo-Yo.</div>' : '');
+    (yo.siguiente ? '<div class="info-text">Llegando a ' + yo.siguiente[0] + (yo.siguiente[1] === 1 ? ' sería 1 punto' : ' serían ' + yo.siguiente[1] + ' puntos') + ' de Yo-Yo.</div>' : '');
   if(sp && yo && sp.puntos !== null) h += '<div class="stat-row"><span>Total físicas</span><span><strong>' + (sp.puntos + yo.puntos) + '/' + MAX_FISICAS + ' puntos</strong></span></div>';
   return h;
 }
@@ -710,7 +710,13 @@ function renderFisico(){
   const lista = sesiones.map(s => '<div class="review-item"><div class="tag">' + (s.f ? s.f.split('-').reverse().join('/') : 'sin fecha') + '</div>' + (s.fl ? '<div class="tag">con flato</div>' : '') +
     resumenSesion(s, c) + (s.c ? '<div class="info-text">' + escHtml(s.c) + '</div>' : '') +
     '<button type="button" class="btn-outline btn-reporte" data-borrar="' + s.id + '">🗑 Borrar</button></div>').join('') || '<div class="info-text">Todavía no has apuntado ninguna prueba.</div>';
+  const primero = PUNTOS_YOYO[0];
+  const filaMin = (a, b) => '<div class="stat-row"><span>' + a + '</span><span><strong>' + b + '</strong></span></div>';
   if(!pintarSeccion('fisico',
+    '<div class="card" id="fMinimos"><h2>🎯 Mínimos (' + (c.fase === 1 ? 'fase 1' : 'fases 2 y 3') + ')</h2>' +
+    '<h3>Para aprobar</h3>' + filaMin('Cada sprint', fmt(MAX_SERIE) + ' o menos') + filaMin('Yo-Yo', YOYO_MINIMO[c.fase] + ' (0 puntos)') +
+    '<h3>Para puntuar</h3>' + filaMin('Media de sprints', fmt(MAX_SERIE) + ' o menos (1 punto)') + filaMin('Yo-Yo', primero[0] + ' (' + primero[1] + ' punto)') +
+    '<div class="info-text">En sprints no hay aprobado con 0: si pasas todas las series, ya tienes al menos 1 punto.</div></div>' +
     '<div class="card"><h2>🏃 Apuntar una prueba</h2>' +
     '<label for="fFecha">Fecha</label><input type="date" id="fFecha" value="' + fecha + '">' +
     '<label>Tiempos de los sprints (segundos)</label>' + fila(Array.from({length: SERIES}, (_, i) => '<input type="text" inputmode="decimal" class="fSprint" aria-label="Tiempo ' + (i + 1) + '" placeholder="' + (i + 1) + 'º" style="flex:1 1 70px;min-width:0;">').join('')) +
@@ -724,8 +730,8 @@ function renderFisico(){
     '<div class="card"><h2>📏 Baremo oficial (2ª Autonómica)</h2><div class="info-text">Circular 14 de 2025/2026 y su anexo. Si sale la de esta temporada, puede cambiar.</div>' +
     '<label for="cFase">Fase</label><select id="cFase"><option value="1"' + (c.fase === 1 ? ' selected' : '') + '>Fase 1</option><option value="2"' + (c.fase === 2 ? ' selected' : '') + '>Fases 2 y 3</option></select>' +
     '<div class="stat-row"><span>Para ser apto</span><span><strong>series ≤ ' + fmt(MAX_SERIE) + ' · Yo-Yo ≥ ' + YOYO_MINIMO[c.fase] + '</strong></span></div>' +
-    '<h3>Media 4×40</h3>' + PUNTOS_MEDIA.map((x, i) => '<div class="stat-row"><span>' + (i === PUNTOS_MEDIA.length - 1 ? 'hasta 5,80' : 'menos de ' + fmt(x[0])) + '</span><span>' + x[1] + '</span></div>').join('') +
-    '<h3>Yo-Yo</h3>' + PUNTOS_YOYO.map(x => '<div class="stat-row"><span>desde ' + x[0] + '</span><span>' + x[1] + '</span></div>').join('') + '</div>')) return;
+    '<h3>Media 4×40</h3>' + PUNTOS_MEDIA.map((x, i) => '<div class="stat-row"><span>' + (i === PUNTOS_MEDIA.length - 1 ? 'hasta 5,80' : 'menos de ' + fmt(x[0])) + '</span><span>' + x[1] + '</span></div>').join('') + filaMin('más de ' + fmt(MAX_SERIE), '0 · no apto') +
+    '<h3>Yo-Yo</h3>' + filaMin('menos de ' + YOYO_MINIMO[c.fase], '0 · no apto') + filaMin('desde ' + YOYO_MINIMO[c.fase], '0 · apto') + PUNTOS_YOYO.map(x => '<div class="stat-row"><span>desde ' + x[0] + '</span><span>' + x[1] + '</span></div>').join('') + '</div>')) return;
   const $ = id => document.getElementById(id);
   const tiempos = () => Array.from(app.querySelectorAll('.fSprint')).map(i => i.value);
   const calcular = () => {
