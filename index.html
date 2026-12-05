@@ -306,7 +306,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261205-112313';
+const APP_VERSION = '20261205-114519';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -640,56 +640,49 @@ function pintarSeccion(activa, html){
 }
 
 // --- Físicas ---
-// «f11_fisico_cfg»: marcas mínimas y máximas que pone cada uno. «f11_fisico»: {id: {f, s:[tiempos], y, fl, c, t}}.
-const FISICO_CFG = {n:4, tLim:5.3, tTop:null, tMax:null, yMin:'', yTop:'', notaMin:5, notaTop:10};
+// Baremo del comité para árbitros de 2ª Autonómica (temporada 2025/2026, circular 14 y su anexo).
+// «f11_fisico_cfg»: {fase}. «f11_fisico»: {id: {f, s:[tiempos], y, fl, c, t}}.
+const SERIES = 4, MAX_SERIE = 5.80;
+const YOYO_MINIMO = {1: '16.6', 2: '17.1'};                       // fase 1 / fases 2 y 3
+const PUNTOS_MEDIA = [[5.30, 6], [5.40, 5], [5.50, 4], [5.60, 3], [5.70, 2], [5.81, 1]];   // media por debajo de → puntos
+const PUNTOS_YOYO = [['17.3', 1], ['17.5', 2], ['17.7', 3], ['18.1', 4], ['18.3', 5], ['18.5', 6], ['18.7', 8], ['19.1', 10], ['19.2', 12]];
+const MAX_FISICAS = 18;
 function leerNumero(v){ const x = parseFloat(String(v == null ? '' : v).trim().replace(',', '.')); return isFinite(x) && x > 0 ? x : null; }
-function getFisicoCfg(){
-  const g = leerJSON('f11_fisico_cfg', {}) || {};
-  const c = Object.assign({}, FISICO_CFG);
-  ['n','tLim','tTop','tMax','notaMin','notaTop'].forEach(k => { if(k in g) c[k] = leerNumero(g[k]); });
-  c.n = Math.min(12, Math.max(1, Math.round(c.n || 4)));
-  c.notaMin = c.notaMin || 5; c.notaTop = c.notaTop || 10;
-  ['yMin','yTop'].forEach(k => { c[k] = leerYoyo(g[k]) === null ? '' : String(g[k]).trim().replace(',', '.'); });
-  return c;
-}
+function getFisicoCfg(){ const g = leerJSON('f11_fisico_cfg', {}) || {}; return {fase: Number(g.fase) === 2 ? 2 : 1}; }
 // «18.6» es nivel 18, ida y vuelta 6 (no el decimal 18,6): 18.2 va antes que 18.10
 function leerYoyo(v){
   const m = String(v == null ? '' : v).trim().match(/^(\d{1,2})(?:[.,](\d{1,2}))?$/);
   if(!m) return null;
   return Number(m[1]) + Math.min(15, Math.max(0, Number(m[2] || 1) - 1)) / 16;
 }
-function interpolarNota(avance, c){ return Math.min(c.notaTop, c.notaMin + Math.max(0, avance) * (c.notaTop - c.notaMin)); }
-function notaSprints(tiempos, c){
+function notaSprints(tiempos){
   const t = (tiempos || []).map(leerNumero).filter(x => x !== null);
   if(t.length === 0) return null;
   const media = Math.round(t.reduce((a, b) => a + b, 0) / t.length * 1000) / 1000;
-  const r = {media: media, completos: t.length >= c.n, apto: null, nota: null, motivo: ''};
-  if(!r.completos){ r.motivo = 'faltan tiempos'; return r; }
-  if(c.tMax && t.some(x => x > c.tMax)){ r.apto = false; r.motivo = 'un intento pasa de ' + fmt(c.tMax); return r; }
-  if(c.tLim){
-    r.apto = media < c.tLim;
-    if(!r.apto) r.motivo = 'la media no baja de ' + fmt(c.tLim);
-    else if(c.tTop && c.tTop < c.tLim) r.nota = interpolarNota((c.tLim - media) / (c.tLim - c.tTop), c);
-  }
+  const r = {media: media, apto: null, puntos: null, motivo: ''};
+  if(t.length < SERIES){ r.motivo = 'faltan tiempos'; return r; }
+  r.apto = !t.some(x => x > MAX_SERIE);
+  if(!r.apto) r.motivo = 'una serie pasa de ' + fmt(MAX_SERIE);
+  // la tabla va en centésimas: 5,395 cuenta como 5,39
+  const m = Math.floor(media * 100 + 1e-6) / 100;
+  const tramo = PUNTOS_MEDIA.find(x => m < x[0]);
+  r.puntos = tramo ? tramo[1] : 0;
   return r;
 }
-function notaYoyo(valor, c){
+function notaYoyo(valor, cfg){
   const v = leerYoyo(valor);
   if(v === null) return null;
-  const min = leerYoyo(c.yMin), top = leerYoyo(c.yTop);
-  const r = {apto: null, nota: null};
-  if(min !== null){
-    r.apto = v >= min;
-    if(r.apto && top !== null && top > min) r.nota = interpolarNota((v - min) / (top - min), c);
-  }
-  return r;
+  const min = YOYO_MINIMO[cfg.fase];
+  const logrados = PUNTOS_YOYO.filter(x => v >= leerYoyo(x[0]));
+  const siguiente = PUNTOS_YOYO.find(x => v < leerYoyo(x[0]));
+  return {apto: v >= leerYoyo(min), motivo: v >= leerYoyo(min) ? '' : 'mínimo ' + min,
+    puntos: logrados.length ? logrados[logrados.length - 1][1] : 0, siguiente: siguiente || null};
 }
 function fmt(x, d){ return Number(x).toFixed(d === undefined ? 2 : d).replace('.', ','); }
-function textoNota(r){
+function textoNota(r, max){
   if(!r) return '—';
-  if(r.apto === false) return '❌ NO APTO' + (r.motivo ? ' (' + r.motivo + ')' : '');
-  if(r.apto === true) return '✅ Apto' + (r.nota === null ? ' (pon la marca máxima para ver la nota)' : ' · nota ' + fmt(r.nota, 1));
-  return r.motivo || 'pon la marca mínima para valorarlo';
+  if(r.apto === null) return r.motivo;
+  return (r.apto ? '✅ Apto' : '❌ NO APTO (' + r.motivo + ')') + ' · ' + r.puntos + '/' + max + ' puntos';
 }
 function getSesiones(){
   const m = leerJSON('f11_fisico', {}) || {};
@@ -701,17 +694,16 @@ function getSesiones(){
 }
 function guardarSesion(id, datos){ const m = leerJSON('f11_fisico', {}) || {}; m[id] = Object.assign(datos, {t: Date.now()}); guardarJSON('f11_fisico', m); }
 function resumenSesion(s, c){
-  const sp = notaSprints(s.s, c), yo = notaYoyo(s.y, c);
+  const sp = notaSprints(s.s), yo = notaYoyo(s.y, c);
   let h = '';
-  if(sp) h += '<div class="stat-row"><span>Sprints: ' + s.s.map(x => fmt(x)).join(' · ') + ' → media <strong>' + fmt(sp.media, 3) + '</strong></span><span>' + textoNota(sp) + '</span></div>';
-  if(yo) h += '<div class="stat-row"><span>Yo-Yo: <strong>' + escHtml(s.y) + '</strong></span><span>' + textoNota(yo) + '</span></div>';
-  if(sp && yo && sp.nota !== null && yo.nota !== null) h += '<div class="stat-row"><span>Media de las dos (orientativa)</span><span><strong>' + fmt((sp.nota + yo.nota) / 2, 1) + '</strong></span></div>';
+  if(sp) h += '<div class="stat-row"><span>Sprints: ' + s.s.map(x => fmt(x)).join(' · ') + ' → media <strong>' + fmt(sp.media, 3) + '</strong></span><span>' + textoNota(sp, 6) + '</span></div>';
+  if(yo) h += '<div class="stat-row"><span>Yo-Yo: <strong>' + escHtml(s.y) + '</strong></span><span>' + textoNota(yo, 12) + '</span></div>' +
+    (yo.siguiente ? '<div class="info-text">Llegando a ' + yo.siguiente[0] + ' serían ' + yo.siguiente[1] + ' puntos de Yo-Yo.</div>' : '');
+  if(sp && yo && sp.puntos !== null) h += '<div class="stat-row"><span>Total físicas</span><span><strong>' + (sp.puntos + yo.puntos) + '/' + MAX_FISICAS + ' puntos</strong></span></div>';
   return h;
 }
 function renderFisico(){
   const c = getFisicoCfg();
-  const v = x => x === null || x === '' ? '' : String(x).replace('.', ',');
-  const campo = (id, texto, valor, pista) => '<div style="flex:1 1 140px;"><label for="' + id + '">' + texto + '</label><input type="text" inputmode="decimal" id="' + id + '" value="' + escHtml(v(valor)) + '" placeholder="' + (pista || '') + '" style="width:100%;box-sizing:border-box;"></div>';
   const fila = h => '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;">' + h + '</div>';
   const hoy = new Date(); const fecha = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const sesiones = getSesiones();
@@ -721,29 +713,35 @@ function renderFisico(){
   if(!pintarSeccion('fisico',
     '<div class="card"><h2>🏃 Apuntar una prueba</h2>' +
     '<label for="fFecha">Fecha</label><input type="date" id="fFecha" value="' + fecha + '">' +
-    '<label>Tiempos de los sprints (segundos)</label>' + fila(Array.from({length: c.n}, (_, i) => '<input type="text" inputmode="decimal" class="fSprint" aria-label="Tiempo ' + (i + 1) + '" placeholder="' + (i + 1) + 'º" style="flex:1 1 70px;min-width:0;">').join('')) +
+    '<label>Tiempos de los sprints (segundos)</label>' + fila(Array.from({length: SERIES}, (_, i) => '<input type="text" inputmode="decimal" class="fSprint" aria-label="Tiempo ' + (i + 1) + '" placeholder="' + (i + 1) + 'º" style="flex:1 1 70px;min-width:0;">').join('')) +
     '<div class="explicacion-box hidden" id="fCalculo"></div>' +
-    fila(campo('fYoyo', 'Yo-Yo (nivel.ida)', '', '18.6')) +
+    '<label for="fYoyo">Yo-Yo (nivel.ida)</label><input type="text" inputmode="decimal" id="fYoyo" placeholder="18.6">' +
     '<label class="nivel-opt"><input type="checkbox" id="fFlato"><span>Tuve flato</span></label>' +
     '<label for="fComentario">Notas</label><textarea id="fComentario" rows="2" style="width:100%;box-sizing:border-box;" placeholder="Qué comiste, cómo calentaste…"></textarea>' +
     '<div id="fResultado" style="margin:10px 0;"></div><div class="error-box hidden" id="fError"></div>' +
     '<button type="button" class="btn-primary" id="fGuardar" style="width:100%;">GUARDAR PRUEBA</button></div>' +
     '<div class="card"><h2>📋 Tus pruebas</h2>' + lista + '</div>' +
-    '<div class="card"><h2>⚙️ Marcas mínimas y máximas</h2><div class="info-text">La marca mínima da la nota mínima y la máxima, la nota máxima; entre las dos se reparte en línea recta. No son baremos oficiales: pon los de tu categoría.</div>' +
-    fila(campo('cN', 'Nº de sprints', c.n) + campo('cTLim', 'Media: hay que bajar de', c.tLim) + campo('cTTop', 'Media para la nota máxima', c.tTop, 'p. ej. 4,8') + campo('cTMax', 'Máximo por intento (opcional)', c.tMax)) +
-    fila(campo('cYMin', 'Yo-Yo mínimo', c.yMin, 'p. ej. 17.1') + campo('cYTop', 'Yo-Yo para la nota máxima', c.yTop)) +
-    fila(campo('cNMin', 'Nota con la marca mínima', c.notaMin) + campo('cNTop', 'Nota máxima', c.notaTop)) +
-    '<button type="button" class="btn-outline" id="cGuardar" style="width:100%;">GUARDAR MARCAS</button></div>')) return;
+    '<div class="card"><h2>📏 Baremo oficial (2ª Autonómica)</h2><div class="info-text">Circular 14 de 2025/2026 y su anexo. Si sale la de esta temporada, puede cambiar.</div>' +
+    '<label for="cFase">Fase</label><select id="cFase"><option value="1"' + (c.fase === 1 ? ' selected' : '') + '>Fase 1</option><option value="2"' + (c.fase === 2 ? ' selected' : '') + '>Fases 2 y 3</option></select>' +
+    '<div class="stat-row"><span>Para ser apto</span><span><strong>series ≤ ' + fmt(MAX_SERIE) + ' · Yo-Yo ≥ ' + YOYO_MINIMO[c.fase] + '</strong></span></div>' +
+    '<h3>Media 4×40</h3>' + PUNTOS_MEDIA.map((x, i) => '<div class="stat-row"><span>' + (i === PUNTOS_MEDIA.length - 1 ? 'hasta 5,80' : 'menos de ' + fmt(x[0])) + '</span><span>' + x[1] + '</span></div>').join('') +
+    '<h3>Yo-Yo</h3>' + PUNTOS_YOYO.map(x => '<div class="stat-row"><span>desde ' + x[0] + '</span><span>' + x[1] + '</span></div>').join('') + '</div>')) return;
   const $ = id => document.getElementById(id);
   const tiempos = () => Array.from(app.querySelectorAll('.fSprint')).map(i => i.value);
   const calcular = () => {
     const t = tiempos().map(leerNumero), puestos = t.filter(x => x !== null);
     const caja = $('fCalculo');
     // con todos menos el último ya se sabe cuánto hay que correr en el último
-    if(c.tLim && c.n > 1 && puestos.length === c.n - 1 && t[c.n - 1] === null){
-      const falta = Math.round((c.n * c.tLim - puestos.reduce((a, b) => a + b, 0)) * 1000) / 1000;
+    if(puestos.length === SERIES - 1 && t[SERIES - 1] === null){
+      const suma = puestos.reduce((a, b) => a + b, 0);
+      const lineas = PUNTOS_MEDIA.slice(0, 3).map(x => {
+        const falta = Math.round((SERIES * x[0] - suma) * 1000) / 1000;
+        if(falta <= 0) return x[1] + ' puntos: ya no llegas';
+        return x[1] + ' puntos: ' + (falta > MAX_SERIE ? 'te vale con no pasar de ' + fmt(MAX_SERIE) : 'último menos de ' + fmt(falta));
+      });
       caja.classList.remove('hidden');
-      caja.innerHTML = falta <= 0 ? 'Ya no se puede bajar la media de ' + fmt(c.tLim) + '.' : '<strong style="font-size:1.4rem;">Último: menos de ' + fmt(falta) + '</strong>' + (c.tMax && falta > c.tMax ? ' (y sin pasar de ' + fmt(c.tMax) + ')' : '');
+      caja.innerHTML = '<strong style="font-size:1.3rem;">' + lineas[0] + '</strong><br>' + lineas.slice(1).join('<br>') +
+        (puestos.some(x => x > MAX_SERIE) ? '<br>⚠️ Ya hay una serie por encima de ' + fmt(MAX_SERIE) + ': no apto.' : '');
     }else caja.classList.add('hidden');
     $('fResultado').innerHTML = resumenSesion({s: puestos, y: leerYoyo($('fYoyo').value) === null ? '' : $('fYoyo').value.trim()}, c);
   };
@@ -756,10 +754,7 @@ function renderFisico(){
     guardarSesion(Date.now().toString(36) + Math.random().toString(36).slice(2, 5), {f: $('fFecha').value, s: t.map(leerNumero).filter(x => x !== null), y: y.replace(',', '.'), fl: $('fFlato').checked, c: $('fComentario').value.trim()});
     renderFisico();
   });
-  $('cGuardar').addEventListener('click', () => {
-    guardarJSON('f11_fisico_cfg', {n: $('cN').value, tLim: $('cTLim').value, tTop: $('cTTop').value, tMax: $('cTMax').value, yMin: $('cYMin').value, yTop: $('cYTop').value, notaMin: $('cNMin').value, notaTop: $('cNTop').value});
-    renderFisico();
-  });
+  $('cFase').addEventListener('change', () => { guardarJSON('f11_fisico_cfg', {fase: Number($('cFase').value)}); renderFisico(); });
   app.querySelectorAll('[data-borrar]').forEach(b => b.addEventListener('click', () => {
     confirmarEnPantalla(b, '¿Borrar esta prueba?', 'SÍ, BORRAR', () => { guardarSesion(b.dataset.borrar, {borrado: true}); renderFisico(); });
   }));
