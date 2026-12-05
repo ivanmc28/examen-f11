@@ -306,7 +306,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261205-152719';
+const APP_VERSION = '20261205-153544';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -1202,56 +1202,116 @@ function renderVideo(){
   }));
 }
 
-// --- Psicotécnico: atención visual ---
-// Formato propio (el comité solo dice: 20 preguntas de atención a estímulos visuales en un tiempo dado).
-const PSICO_PREGUNTAS = 20, PSICO_MS = 4000;
+// --- Psicotécnico: memoria de una escena de partido ---
+// Como lo describe el usuario: se ve una imagen un rato y luego se pregunta por sus detalles. Las escenas se
+// dibujan aquí (SVG) para que cada respuesta sea exacta. Segundos y preguntas por imagen son orientativos.
+const PSICO_PREGUNTAS = 20, PSICO_POR_ESCENA = 5, PSICO_SEGUNDOS = [10, 20, 30];
 let _psico = null;
 function azar(n){ return Math.floor(Math.random() * n); }
-function preguntaPsico(i){
-  const tipo = i % 3;
-  const opcionesNum = n => shuffle(Array.from(new Set([n, n + 1, n > 0 ? n - 1 : n + 3, n + 2])));
-  if(tipo === 0){
-    const simbolos = shuffle(['▲','●','■','◆','★']).slice(0, 4), n = 3 + azar(6);
-    const rejilla = shuffle(Array.from({length: 25}, (_, k) => k < n ? simbolos[0] : simbolos[1 + azar(3)]));
-    return {estimulo: '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;font-size:1.8rem;text-align:center;max-width:280px;margin:0 auto;">' + rejilla.map(x => '<span>' + x + '</span>').join('') + '</div>',
-      previa: 'Cuenta los ' + simbolos[0], texto: '¿Cuántos ' + simbolos[0] + ' había?', buena: String(n), opciones: opcionesNum(n).map(String)};
-  }
-  if(tipo === 1){
-    const letras = 'ABDEKMNPRTVXZ23456789';
-    const a = Array.from({length: 8}, () => letras[azar(letras.length)]).join('');
-    let b = a;
-    if(Math.random() < 0.5){ const k = azar(a.length); let c = a[k]; while(c === a[k]) c = letras[azar(letras.length)]; b = a.slice(0, k) + c + a.slice(k + 1); }
-    return {estimulo: '<div style="font-family:monospace;font-size:1.8rem;text-align:center;letter-spacing:3px;">' + a + '<br>' + b + '</div>', previa: 'Compara los dos códigos', texto: '¿Eran iguales?', buena: a === b ? 'Sí' : 'No', opciones: ['Sí','No']};
-  }
-  const nums = shuffle(Array.from({length: 23}, (_, k) => k + 1)), vistos = nums.slice(0, 6), fuera = nums[6];
-  return {estimulo: '<div style="font-size:1.8rem;text-align:center;">' + vistos.join(' &nbsp; ') + '</div>', previa: 'Memoriza los dorsales', texto: '¿Qué dorsal NO estaba?', buena: String(fuera), opciones: shuffle([fuera].concat(shuffle(vistos).slice(0, 3))).map(String)};
+const PSICO_COLORES = [['rojo','#d32f2f','#fff'],['azul','#1565c0','#fff'],['amarillo','#fbc02d','#111'],['blanco','#f5f5f5','#111'],['negro','#222','#fff'],['naranja','#ef6c00','#111']];
+const PSICO_OBJETOS = [['una guitarra','🎸'],['una toalla',''],['una mochila','🎒'],['un paraguas','☂️'],['una gorra','🧢'],['una zapatilla','👟'],['un vaso con pajita','🥤'],['una cámara','📷'],['un megáfono','📣'],['un casco','⛑️']];
+const PSICO_MARCAS = ['AQUAVIVA','TALLERES RUIZ','PANADERÍA SOL','VIAJES NORTE','MUEBLES OLMO','FRUTAS LARA','ÓPTICA CLARA','GAS DUERO'];
+const PSICO_EQUIPOS = ['RIBERA','MOLINOS','LLANOS','TORREÓN','SALINAS','ENCINAR','PINARES','VEGA'];
+function nuevaEscena(){
+  const colores = shuffle(PSICO_COLORES.slice()).slice(0, 2), nombres = shuffle(PSICO_EQUIPOS.slice()).slice(0, 2);
+  const cuantos = shuffle([5, 6]);
+  const equipos = [0, 1].map(i => ({nombre: nombres[i], color: colores[i], goles: azar(5), dorsales: shuffle(Array.from({length: 19}, (_, k) => k + 2)).slice(0, cuantos[i])}));
+  return {equipos: equipos, minuto: 1 + azar(89), segundo: azar(60), marcas: shuffle(PSICO_MARCAS.slice()).slice(0, 3 + azar(3)), objetos: shuffle(PSICO_OBJETOS.slice()).slice(0, 3 + azar(2))};
 }
+function dibujoEscena(e){
+  const txt = (x, y, t, tam, color, extra) => '<text x="' + x + '" y="' + y + '" font-size="' + tam + '" fill="' + color + '" text-anchor="middle" font-family="Arial,sans-serif" ' + (extra || '') + '>' + t + '</text>';
+  const reloj = String(e.minuto).padStart(2, '0') + ':' + String(e.segundo).padStart(2, '0');
+  let s = '<svg viewBox="0 0 400 300" role="img" aria-label="Escena del partido" style="width:100%;height:auto;border-radius:8px;">' +
+    '<rect width="400" height="300" fill="#2e7d32"/><rect width="400" height="62" fill="#37474f"/>' +
+    '<rect x="70" y="8" width="260" height="44" rx="6" fill="#0d1117"/>' + txt(200, 28, e.equipos[0].nombre + '  ' + e.equipos[0].goles + ' - ' + e.equipos[1].goles + '  ' + e.equipos[1].nombre, 14, '#fff', 'font-weight="bold"') + txt(200, 46, reloj, 14, '#ffd54f', 'font-weight="bold"');
+  const ancho = 400 / e.marcas.length;
+  e.marcas.forEach((m, i) => { s += '<rect class="valla" x="' + (i * ancho + 2) + '" y="64" width="' + (ancho - 4) + '" height="22" fill="' + (i % 2 ? '#eceff1' : '#cfd8dc') + '"/>' + txt(i * ancho + ancho / 2, 79, m, m.length > 9 && ancho < 90 ? 8 : 9, '#111', 'font-weight="bold"'); });
+  s += '<line x1="0" y1="96" x2="400" y2="96" stroke="#fff" stroke-width="2"/><line x1="0" y1="238" x2="400" y2="238" stroke="#fff" stroke-width="3"/>';
+  // casillas repartidas para que ningún jugador tape el dorsal de otro
+  const huecos = shuffle(Array.from({length: 14}, (_, k) => k));
+  let n = 0;
+  e.equipos.forEach((eq, i) => eq.dorsales.forEach(d => {
+    const h = huecos[n++], x = 30 + (h % 7) * 56 + azar(11) - 5 + (h >= 7 ? 12 : 0), y = (h >= 7 ? 172 : 108) + azar(9);
+    s += '<g class="jugador" data-eq="' + i + '" data-dorsal="' + d + '"><circle cx="' + x + '" cy="' + y + '" r="8" fill="#e0ac86"/>' +
+      '<rect x="' + (x - 13) + '" y="' + (y + 8) + '" width="26" height="28" rx="4" fill="' + eq.color[1] + '" stroke="#000" stroke-width="1"/>' + txt(x, y + 28, d, 15, eq.color[2], 'font-weight="bold"') +
+      '<line x1="' + (x - 6) + '" y1="' + (y + 36) + '" x2="' + (x - 11) + '" y2="' + (y + 54) + '" stroke="#222" stroke-width="5"/><line x1="' + (x + 6) + '" y1="' + (y + 36) + '" x2="' + (x + 11) + '" y2="' + (y + 54) + '" stroke="#222" stroke-width="5"/></g>';
+  }));
+  s += '<circle cx="' + (150 + azar(100)) + '" cy="' + (162 + azar(8)) + '" r="7" fill="#fff" stroke="#000" stroke-width="2"/>';
+  // fuera del campo, en primer plano
+  s += '<rect y="240" width="400" height="60" fill="#8d6e63"/>';
+  const paso = 400 / e.objetos.length;
+  e.objetos.forEach((o, i) => {
+    const x = i * paso + paso / 2 + azar(21) - 10;
+    s += o[1] ? txt(x, 284, o[1], 34, '#fff') : '<g><rect x="' + (x - 24) + '" y="258" width="48" height="26" rx="3" fill="#fafafa"/><rect x="' + (x - 24) + '" y="263" width="48" height="5" fill="#1e88e5"/><rect x="' + (x - 24) + '" y="274" width="48" height="5" fill="#1e88e5"/></g>';
+  });
+  return s + '</svg>';
+}
+function preguntasEscena(e){
+  const mezclar = (buena, malas) => ({buena: String(buena), opciones: shuffle([String(buena)].concat(Array.from(new Set(malas.map(String))).filter(x => x !== String(buena)).slice(0, 3)))});
+  const q = (texto, buena, malas) => Object.assign({texto: texto}, mezclar(buena, malas));
+  const suma = eq => eq.dorsales.reduce((a, b) => a + b, 0);
+  const eq = e.equipos[azar(2)], otro = e.equipos[eq === e.equipos[0] ? 1 : 0], camiseta = x => 'de ' + x.color[0];
+  const reloj = (m, s) => String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  const presentes = e.objetos.map(o => o[0]), ausentes = shuffle(PSICO_OBJETOS.map(o => o[0]).filter(o => presentes.indexOf(o) === -1));
+  const marcador = (a, b) => a + ' - ' + b, g = e.equipos.map(x => x.goles);
+  const otrasMarcas = shuffle(PSICO_MARCAS.filter(m => e.marcas.indexOf(m) === -1));
+  const todos = Array.from({length: 19}, (_, k) => k + 2);
+  const bolsa = [
+    q('¿Cuánto suman los dorsales del equipo ' + camiseta(eq) + '?', suma(eq), shuffle([suma(eq) - 10, suma(eq) - 3, suma(eq) - 1, suma(eq) + 1, suma(eq) + 2, suma(eq) + 10])),
+    q('¿Qué objeto había fuera del campo?', presentes[azar(presentes.length)], ausentes),
+    q('¿Qué minuto exacto marcaba el reloj?', reloj(e.minuto, e.segundo), [reloj(e.minuto + 1, e.segundo), reloj(e.minuto, (e.segundo + 10) % 60), reloj(Math.max(0, e.minuto - 1), e.segundo)]),
+    q('¿Cuántos patrocinadores había en las vallas?', e.marcas.length, shuffle([2, 3, 4, 5, 6])),
+    q('¿Cuántos jugadores ' + camiseta(eq) + ' había?', eq.dorsales.length, [4, 5, 6, 7]),
+    q('¿Cuál era el resultado? (' + e.equipos[0].nombre + ' - ' + e.equipos[1].nombre + ')', marcador(g[0], g[1]), [marcador(g[1], g[0]), marcador(g[0] + 1, g[1]), marcador(g[0], g[1] + 1), marcador(g[0] + 1, g[1] + 1)]),
+    q('¿Qué patrocinador aparecía?', e.marcas[azar(e.marcas.length)], otrasMarcas),
+    q('¿Qué dorsal NO llevaba nadie ' + camiseta(otro) + '?', shuffle(todos.filter(d => otro.dorsales.indexOf(d) === -1))[0], shuffle(otro.dorsales.slice())),
+    q('¿Cuántos objetos había fuera del campo?', presentes.length, [2, 3, 4, 5])
+  ];
+  // las cuatro primeras son las que salieron en el examen: entra siempre la suma y se completa al azar
+  return shuffle([bolsa[0]].concat(shuffle(bolsa.slice(1)).slice(0, PSICO_POR_ESCENA - 1)));
+}
+function segundosPsico(){ const n = Number(leerJSON('f11_psico_seg', 20)); return PSICO_SEGUNDOS.indexOf(n) !== -1 ? n : 20; }
 function renderPsico(){
   _psico = null;
   const hist = resultadosMapa('f11_psico').slice(0, 15).map(r => '<div class="stat-row"><span>' + fechaCorta(r.t) + '</span><span><strong>' + numeroSeguro(r.n) + '/' + PSICO_PREGUNTAS + '</strong> · ' + fmt(numeroSeguro(r.n) * 0.05) + ' de 1</span></div>').join('') || '<div class="info-text">Todavía no has hecho ninguno.</div>';
-  if(!pintarSeccion('<div class="card"><h2>🧠 Psicotécnico</h2><div class="info-text">' + PSICO_PREGUNTAS + ' preguntas de atención visual: ves algo durante ' + PSICO_MS / 1000 + ' segundos y respondes. El formato es inventado, no el del comité.</div>' +
+  if(!pintarSeccion('<div class="card"><h2>🧠 Psicotécnico</h2><div class="info-text">Ves una escena de partido y luego respondes de memoria: dorsales, marcador, minuto, publicidad y objetos. ' + PSICO_PREGUNTAS / PSICO_POR_ESCENA + ' escenas, ' + PSICO_PREGUNTAS + ' preguntas. Escenas dibujadas por la app.</div>' +
+    '<label for="pSeg">Segundos para mirar cada escena</label><select id="pSeg">' + PSICO_SEGUNDOS.map(n => '<option value="' + n + '"' + (n === segundosPsico() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' +
     '<button type="button" class="btn-primary btn-lg" id="pEmpezar" style="width:100%;margin-top:12px;">EMPEZAR</button></div><div class="card"><h2>Tus resultados</h2>' + hist + '</div>')) return;
-  document.getElementById('pEmpezar').addEventListener('click', () => { _psico = {i: 0, aciertos: 0}; mostrarPsico(); });
+  document.getElementById('pSeg').addEventListener('change', ev => guardarJSON('f11_psico_seg', Number(ev.target.value)));
+  document.getElementById('pEmpezar').addEventListener('click', () => { _psico = {i: 0, aciertos: 0, seg: segundosPsico(), preguntas: [], falladas: []}; mostrarEscena(); });
 }
-function mostrarPsico(){
+function mostrarEscena(){
   const e = _psico; if(!e) return;
-  if(e.i >= PSICO_PREGUNTAS){
-    guardarEnMapa('f11_psico', nuevoId(), {n: e.aciertos});
-    pintarSeccion('<div class="card"><h2>Resultado: ' + e.aciertos + ' / ' + PSICO_PREGUNTAS + ' · ' + fmt(e.aciertos * 0.05) + ' de 1</h2><button type="button" class="btn-primary" id="pOtra" style="width:100%;">VOLVER</button></div>');
-    document.getElementById('pOtra').addEventListener('click', renderPsico);
-    return;
-  }
-  const q = preguntaPsico(e.i);
-  if(!pintarSeccion('<div class="card" id="pCaja"><span class="badge">' + (e.i + 1) + ' / ' + PSICO_PREGUNTAS + '</span><div class="enunciado">' + q.previa + '</div>' + q.estimulo + '</div>')) return;
+  const escena = nuevaEscena();
+  e.dibujo = dibujoEscena(escena); e.preguntas = preguntasEscena(escena);
+  let quedan = e.seg;
+  if(!pintarSeccion('<div class="card" id="pCaja"><span class="badge">Escena ' + (e.i / PSICO_POR_ESCENA + 1) + ' / ' + PSICO_PREGUNTAS / PSICO_POR_ESCENA + '</span> <span class="badge" id="pReloj">' + quedan + ' s</span><div style="margin-top:10px;">' + e.dibujo + '</div></div>')) return;
   const caja = document.getElementById('pCaja');
-  setTimeout(() => {
-    if(_psico !== e || document.getElementById('pCaja') !== caja) return;   // se ha salido de la pantalla
-    caja.innerHTML = '<span class="badge">' + (e.i + 1) + ' / ' + PSICO_PREGUNTAS + '</span><div class="enunciado">' + q.texto + '</div>' + q.opciones.map((o, j) => '<button class="opcion" data-op="' + j + '">' + o + '</button>').join('');
-    caja.querySelectorAll('[data-op]').forEach(b => b.addEventListener('click', () => {
-      if(q.opciones[Number(b.dataset.op)] === q.buena) e.aciertos++;
-      e.i++; mostrarPsico();
-    }));
-  }, PSICO_MS);
+  const tic = setInterval(() => {
+    if(_psico !== e || document.getElementById('pCaja') !== caja){ clearInterval(tic); return; }   // se ha salido de la pantalla
+    quedan--;
+    if(quedan > 0){ document.getElementById('pReloj').textContent = quedan + ' s'; return; }
+    clearInterval(tic); mostrarPreguntaPsico();
+  }, 1000);
+}
+function mostrarPreguntaPsico(){
+  const e = _psico; if(!e) return;
+  const q = e.preguntas[e.i % PSICO_POR_ESCENA];
+  if(!pintarSeccion('<div class="card"><span class="badge">Pregunta ' + (e.i + 1) + ' / ' + PSICO_PREGUNTAS + '</span><div class="enunciado">' + q.texto + '</div>' + q.opciones.map((o, j) => '<button class="opcion" data-op="' + j + '">' + o + '</button>').join('') + '</div>')) return;
+  app.querySelectorAll('[data-op]').forEach(b => b.addEventListener('click', () => {
+    const dada = q.opciones[Number(b.dataset.op)];
+    if(dada === q.buena) e.aciertos++; else e.falladas.push({texto: q.texto, dada: dada, buena: q.buena, dibujo: e.dibujo});
+    e.i++;
+    if(e.i >= PSICO_PREGUNTAS) terminarPsico(); else if(e.i % PSICO_POR_ESCENA === 0) mostrarEscena(); else mostrarPreguntaPsico();
+  }));
+}
+function terminarPsico(){
+  const e = _psico;
+  guardarEnMapa('f11_psico', nuevoId(), {n: e.aciertos});
+  pintarSeccion('<div class="card"><h2>Resultado: ' + e.aciertos + ' / ' + PSICO_PREGUNTAS + ' · ' + fmt(e.aciertos * 0.05) + ' de 1</h2>' +
+    e.falladas.map(f => '<div class="review-item"><div>' + f.texto + '</div><div class="info-text">Pusiste ' + f.dada + ' · Era <strong>' + f.buena + '</strong></div><details><summary>Ver la escena</summary>' + f.dibujo + '</details></div>').join('') +
+    '<button type="button" class="btn-primary" id="pOtra" style="width:100%;margin-top:10px;">VOLVER</button></div>');
+  document.getElementById('pOtra').addEventListener('click', renderPsico);
 }
 
 // --- Temas flojos: reglas con peor porcentaje en tus exámenes ---
