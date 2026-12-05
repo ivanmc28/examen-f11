@@ -306,7 +306,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261205-164351';
+const APP_VERSION = '20261205-164518';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -1253,16 +1253,93 @@ const PSICO_FOTOS = [
 ];
 let _psico = null;
 function segundosPsico(){ const n = Number(leerJSON('f11_psico_seg', 60)); return PSICO_SEGUNDOS.indexOf(n) !== -1 ? n : 60; }
-// reparte las 20 preguntas entre las fotos (7, 7 y 6 con tres)
+// Imágenes cargadas de detalles: dos zonas (arriba y abajo) vistas desde arriba, cada una con cosas dentro y
+// fuera. Se sortean en cada intento, así que no se pueden aprender de memoria.
+const DENSA_COLORES = [['#e53935','rojos','rojas'],['#1e88e5','azules','azules'],['#fdd835','amarillos','amarillas'],['#fafafa','blancos','blancas']];
+function svgBalon(x, y, c){ return '<circle cx="' + x + '" cy="' + y + '" r="10" fill="' + c + '" stroke="#000" stroke-width="1.5"/><path d="M' + x + ' ' + (y - 4) + 'l4 3l-1.5 5h-5l-1.5-5z" fill="#000"/>'; }
+function svgCono(x, y, c){ return '<path d="M' + x + ' ' + (y - 11) + 'L' + (x + 10) + ' ' + (y + 9) + 'H' + (x - 10) + 'Z" fill="' + c + '" stroke="#000" stroke-width="1.5"/><rect x="' + (x - 12) + '" y="' + (y + 8) + '" width="24" height="3" fill="' + c + '" stroke="#000"/>'; }
+function svgPeto(x, y, c){ return '<path d="M' + (x - 10) + ' ' + (y - 10) + 'h6q4 6 8 0h6l0 8l-4 1v11h-12v-11l-4-1z" fill="' + c + '" stroke="#000" stroke-width="1.5"/>'; }
+function svgCoche(x, y, c){ return '<rect x="' + (x - 8) + '" y="' + (y - 12) + '" width="16" height="24" rx="5" fill="' + c + '" stroke="#000" stroke-width="1.5"/><rect x="' + (x - 5) + '" y="' + (y - 6) + '" width="10" height="6" fill="#37474f"/><rect x="' + (x - 5) + '" y="' + (y + 4) + '" width="10" height="4" fill="#37474f"/>'; }
+function svgMoto(x, y, c){ return '<circle cx="' + x + '" cy="' + (y - 9) + '" r="4" fill="#111"/><circle cx="' + x + '" cy="' + (y + 9) + '" r="4" fill="#111"/><ellipse cx="' + x + '" cy="' + y + '" rx="5" ry="8" fill="' + c + '" stroke="#000"/><path d="M' + (x - 8) + ' ' + (y - 6) + 'h16" stroke="#000" stroke-width="2"/>'; }
+function svgParaguas(x, y, c){ return '<circle cx="' + x + '" cy="' + y + '" r="11" fill="' + c + '" stroke="#000" stroke-width="1.5"/><path d="M' + (x - 11) + ' ' + y + 'h22M' + x + ' ' + (y - 11) + 'v22" stroke="#000"/>'; }
+function svgBotella(x, y, c){ return '<rect x="' + (x - 6) + '" y="' + (y - 5) + '" width="12" height="17" rx="3" fill="' + c + '" stroke="#000" stroke-width="1.5"/><rect x="' + (x - 3) + '" y="' + (y - 12) + '" width="6" height="7" fill="#222"/>'; }
+function svgBota(x, y, c){ return '<path d="M' + (x - 8) + ' ' + (y - 10) + 'h8v10q10 0 10 7v3h-18z" fill="' + c + '" stroke="#000" stroke-width="1.5"/><path d="M' + (x - 6) + ' ' + (y + 12) + 'v-2M' + x + ' ' + (y + 12) + 'v-2M' + (x + 6) + ' ' + (y + 12) + 'v-2" stroke="#000" stroke-width="2"/>'; }
+const DENSAS = [
+ {id:'campos', zonas:['campo de arriba','campo de abajo'], las:'los dos campos', dentro:'dentro de las líneas', fuera:'fuera de las líneas', suelo:'#6d4c41', interior:'#2e7d32',
+  cosas:[['balones','m',svgBalon],['conos','m',svgCono],['petos','m',svgPeto]],
+  marcas:'<path d="M200 40v190M50 95h40v80h-40M350 95h-40v80h40" stroke="#fff" stroke-width="2" fill="none"/><circle cx="200" cy="135" r="32" stroke="#fff" stroke-width="2" fill="none"/>'},
+ {id:'aparcamiento', zonas:['aparcamiento de arriba','aparcamiento de abajo'], las:'los dos aparcamientos', dentro:'dentro del recinto', fuera:'fuera del recinto', suelo:'#7cb342', interior:'#607d8b',
+  cosas:[['coches','m',svgCoche],['motos','f',svgMoto],['paraguas','m',svgParaguas]],
+  marcas:'<path d="M50 135h300M110 40v30M190 40v30M270 40v30M110 230v-30M190 230v-30M270 230v-30" stroke="#fff" stroke-width="2" stroke-dasharray="8 6" fill="none"/>'},
+ {id:'almacen', zonas:['almacén de arriba','almacén de abajo'], las:'los dos almacenes', dentro:'sobre la alfombra', fuera:'fuera de la alfombra', suelo:'#8d8d8d', interior:'#8d6e63',
+  cosas:[['botellas','f',svgBotella],['botas','f',svgBota],['balones','m',svgBalon]],
+  marcas:'<rect x="56" y="46" width="288" height="178" fill="none" stroke="#d7ccc8" stroke-width="3" stroke-dasharray="4 4"/>'}
+];
+// casillas de una zona de 400×270: dentro del recuadro y en el margen de fuera
+function casillasZona(){
+  const dentro = [], fuera = [];
+  for(let x = 66; x <= 334; x += 33.5) for(let y = 57; y <= 213; y += 31) dentro.push([x, y]);
+  for(const x of [14, 36, 364, 386]) for(let y = 46; y <= 226; y += 30) fuera.push([x, y]);
+  for(const y of [19, 251]) for(let x = 70; x <= 330; x += 32) fuera.push([x, y]);
+  return {dentro: shuffle(dentro), fuera: shuffle(fuera)};
+}
+function crearDensa(tema){
+  const t = tema || shuffle(DENSAS.slice())[0], cosas = [];
+  let svg = '<svg viewBox="0 0 400 550" role="img" aria-label="Imagen para memorizar" style="width:100%;display:block;border-radius:8px;">';
+  [0, 1].forEach(z => {
+    const libres = casillasZona();
+    svg += '<g transform="translate(0,' + z * 280 + ')"><rect width="400" height="270" fill="' + t.suelo + '"/><rect x="50" y="40" width="300" height="190" fill="' + t.interior + '" stroke="#fff" stroke-width="3"/>' + t.marcas;
+    const poner = (sitio, cuantas) => { for(let k = 0; k < cuantas; k++){
+      const [x, y] = libres[sitio].pop(), tipo = Math.floor(Math.random() * t.cosas.length), color = Math.floor(Math.random() * DENSA_COLORES.length);
+      cosas.push({zona: z, dentro: sitio === 'dentro', tipo: tipo, color: color});
+      svg += '<g class="cosa" data-z="' + z + '" data-d="' + (sitio === 'dentro' ? 1 : 0) + '" data-t="' + tipo + '" data-c="' + color + '">' + t.cosas[tipo][2](x, y, DENSA_COLORES[color][0]) + '</g>';
+    } };
+    poner('dentro', 11 + Math.floor(Math.random() * 5));
+    poner('fuera', 5 + Math.floor(Math.random() * 4));
+    svg += '</g>';
+  });
+  return {svg: svg + '</svg>', preguntas: preguntasDensa(t, cosas)};
+}
+function preguntasDensa(t, cosas){
+  const cuenta = f => cosas.filter(f).length, color = (c, genero) => DENSA_COLORES[c][genero === 'f' ? 2 : 1];
+  const q = (texto, buena, opciones) => ({texto: texto, buena: String(buena), opciones: shuffle(opciones.map(String))});
+  const numero = (texto, n) => {
+    const otras = shuffle([n - 2, n - 1, n + 1, n + 2, n + 3].filter(x => x >= 0)).slice(0, 3);
+    return q(texto, n, [n].concat(otras));
+  };
+  const cuantos = g => g === 'f' ? '¿Cuántas ' : '¿Cuántos ', azarDe = lista => lista[Math.floor(Math.random() * lista.length)];
+  const bolsa = [];
+  t.cosas.forEach(([nombre, g], i) => {
+    [0, 1].forEach(z => {
+      const c = azarDe([0, 1, 2, 3]);
+      bolsa.push(numero('En el ' + t.zonas[z] + ', contando dentro y fuera, ' + cuantos(g).toLowerCase() + nombre + ' ' + color(c, g) + ' había?', cuenta(x => x.tipo === i && x.color === c && x.zona === z)));
+    });
+    const c = azarDe([0, 1, 2, 3]), z = azarDe([0, 1]);
+    bolsa.push(numero(cuantos(g) + nombre + ' ' + color(c, g) + ' había entre ' + t.las + '?', cuenta(x => x.tipo === i && x.color === c)));
+    bolsa.push(numero('En el ' + t.zonas[z] + ', ' + cuantos(g).toLowerCase() + nombre + ' había ' + t.fuera + '?', cuenta(x => x.tipo === i && x.zona === z && !x.dentro)));
+    bolsa.push(numero(cuantos(g) + nombre + ' había ' + t.dentro + ', sumando ' + t.las + '?', cuenta(x => x.tipo === i && x.dentro)));
+    const a = cuenta(x => x.tipo === i && x.zona === 0), b = cuenta(x => x.tipo === i && x.zona === 1);
+    bolsa.push(q('¿Dónde había más ' + nombre + '?', a === b ? 'Igual en los dos' : 'En el ' + t.zonas[a > b ? 0 : 1], ['En el ' + t.zonas[0], 'En el ' + t.zonas[1], 'Igual en los dos']));
+    // solo se pregunta por el color más repetido si no hay empate
+    const porColor = [0, 1, 2, 3].map(k => cuenta(x => x.tipo === i && x.color === k && x.zona === z)), max = Math.max(...porColor);
+    if(porColor.filter(n => n === max).length === 1)
+      bolsa.push(q('En el ' + t.zonas[z] + ', ¿de qué color había más ' + nombre + '?', color(porColor.indexOf(max), g), [0, 1, 2, 3].map(k => color(k, g))));
+  });
+  const z = azarDe([0, 1]);
+  bolsa.push(numero('En el ' + t.zonas[z] + ', ¿cuántas cosas había en total ' + t.fuera + '?', cuenta(x => x.zona === z && !x.dentro)));
+  return shuffle(bolsa).slice(0, 5);
+}
+// Cada intento: dos fotos y dos imágenes de detalles, cinco preguntas por imagen.
 function repartoPsico(){
-  const orden = shuffle(PSICO_FOTOS.slice()), base = Math.floor(PSICO_PREGUNTAS / orden.length), resto = PSICO_PREGUNTAS % orden.length;
-  return orden.map((f, i) => ({src: f.src, preguntas: shuffle(f.preguntas.slice()).slice(0, base + (i < resto ? 1 : 0)).map(p => ({texto: p[0], buena: p[1], opciones: shuffle(p.slice(1))}))}));
+  const fotos = shuffle(PSICO_FOTOS.slice()).slice(0, 2).map(f => ({src: f.src, preguntas: shuffle(f.preguntas.slice()).slice(0, 5).map(p => ({texto: p[0], buena: p[1], opciones: shuffle(p.slice(1))}))}));
+  const densas = shuffle(DENSAS.slice()).slice(0, 2).map(t => crearDensa(t));
+  return shuffle(fotos.concat(densas));
 }
 function renderPsico(){
   _psico = null;
   const hist = resultadosMapa('f11_psico').slice(0, 15).map(r => '<div class="stat-row"><span>' + fechaCorta(r.t) + '</span><span><strong>' + numeroSeguro(r.n) + '/' + PSICO_PREGUNTAS + '</strong> · ' + fmt(numeroSeguro(r.n) * 0.05) + ' de 1</span></div>').join('') || '<div class="info-text">Todavía no has hecho ninguno.</div>';
-  if(!pintarSeccion('<div class="card"><h2>🧠 Psicotécnico</h2><div class="info-text">Miras una foto, te quedas con todo lo que puedas y luego respondes de memoria. ' + PSICO_FOTOS.length + ' fotos, ' + PSICO_PREGUNTAS + ' preguntas. Gira el móvil para verlas más grandes.</div>' +
-    '<label for="pSeg">Segundos para mirar cada foto</label><select id="pSeg">' + PSICO_SEGUNDOS.map(n => '<option value="' + n + '"' + (n === segundosPsico() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' +
+  if(!pintarSeccion('<div class="card"><h2>🧠 Psicotécnico</h2><div class="info-text">Miras una imagen con muchos detalles, te quedas con todo lo que puedas y luego respondes de memoria. 4 imágenes, ' + PSICO_PREGUNTAS + ' preguntas.</div>' +
+    '<label for="pSeg">Segundos para mirar cada imagen</label><select id="pSeg">' + PSICO_SEGUNDOS.map(n => '<option value="' + n + '"' + (n === segundosPsico() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' +
     '<button type="button" class="btn-primary btn-lg" id="pEmpezar" style="width:100%;margin-top:12px;">EMPEZAR</button></div><div class="card"><h2>Tus resultados</h2>' + hist + '</div>')) return;
   PSICO_FOTOS.forEach(f => { new Image().src = f.src; });
   document.getElementById('pSeg').addEventListener('change', ev => guardarJSON('f11_psico_seg', Number(ev.target.value)));
@@ -1272,21 +1349,23 @@ function mostrarFotoPsico(){
   const e = _psico; if(!e) return;
   const foto = e.fotos[e.foto];
   let quedan = e.seg;
-  if(!pintarSeccion('<div class="card" id="pCaja"><span class="badge">Foto ' + (e.foto + 1) + ' / ' + e.fotos.length + '</span> <span class="badge" id="pReloj">' + quedan + ' s</span>' +
-    '<div id="pMarco" style="overflow:auto;margin-top:10px;"><img id="pFoto" alt="Foto para memorizar" style="width:100%;display:block;border-radius:8px;cursor:zoom-in;"></div>' +
-    '<div class="info-text" id="pAviso">Toca la foto para ampliarla y arrastra para recorrerla.</div></div>')) return;
-  const caja = document.getElementById('pCaja'), img = document.getElementById('pFoto');
+  if(!pintarSeccion('<div class="card" id="pCaja"><span class="badge">Imagen ' + (e.foto + 1) + ' / ' + e.fotos.length + '</span> <span class="badge" id="pReloj">' + quedan + ' s</span>' +
+    '<div id="pMarco" style="overflow:auto;margin-top:10px;"><div id="pFoto" style="width:100%;cursor:zoom-in;">' + (foto.svg || '<img alt="Foto para memorizar" style="width:100%;display:block;border-radius:8px;">') + '</div></div>' +
+    '<div class="info-text" id="pAviso">Toca la imagen para ampliarla y arrastra para recorrerla.</div></div>')) return;
+  const caja = document.getElementById('pCaja'), marco = document.getElementById('pFoto'), img = marco.querySelector('img');
   const sigue = () => _psico === e && document.getElementById('pCaja') === caja;   // false si se ha salido de la pantalla
-  img.addEventListener('click', () => { const grande = img.style.width === '100%'; img.style.width = grande ? '260%' : '100%'; img.style.cursor = grande ? 'zoom-out' : 'zoom-in'; });
-  // la cuenta empieza cuando la foto ya se ve
-  img.addEventListener('load', () => {
+  marco.addEventListener('click', () => { const grande = marco.style.width === '100%'; marco.style.width = grande ? (img ? '260%' : '170%') : '100%'; marco.style.cursor = grande ? 'zoom-out' : 'zoom-in'; });
+  // la cuenta empieza cuando la imagen ya se ve
+  const contar = () => {
     const tic = setInterval(() => {
       if(!sigue()){ clearInterval(tic); return; }
       quedan--;
       if(quedan > 0){ document.getElementById('pReloj').textContent = quedan + ' s'; return; }
       clearInterval(tic); mostrarPreguntaPsico();
     }, 1000);
-  }, {once: true});
+  };
+  if(!img){ contar(); return; }
+  img.addEventListener('load', contar, {once: true});
   img.addEventListener('error', () => { if(sigue()) document.getElementById('pAviso').textContent = 'No se ha podido cargar la foto. Comprueba la conexión y vuelve a empezar.'; }, {once: true});
   img.src = foto.src;
 }
@@ -1296,7 +1375,7 @@ function mostrarPreguntaPsico(){
   if(!pintarSeccion('<div class="card"><span class="badge">Pregunta ' + (e.i + 1) + ' / ' + PSICO_PREGUNTAS + '</span><div class="enunciado">' + q.texto + '</div>' + q.opciones.map((o, j) => '<button class="opcion" data-op="' + j + '">' + o + '</button>').join('') + '</div>')) return;
   app.querySelectorAll('[data-op]').forEach(b => b.addEventListener('click', () => {
     const dada = q.opciones[Number(b.dataset.op)];
-    if(dada === q.buena) e.aciertos++; else e.falladas.push({texto: q.texto, dada: dada, buena: q.buena, src: foto.src});
+    if(dada === q.buena) e.aciertos++; else e.falladas.push({texto: q.texto, dada: dada, buena: q.buena, src: foto.src, svg: foto.svg});
     e.i++; e.q++;
     if(e.q < foto.preguntas.length){ mostrarPreguntaPsico(); return; }
     e.foto++; e.q = 0;
@@ -1307,7 +1386,7 @@ function terminarPsico(){
   const e = _psico;
   guardarEnMapa('f11_psico', nuevoId(), {n: e.aciertos});
   pintarSeccion('<div class="card"><h2>Resultado: ' + e.aciertos + ' / ' + PSICO_PREGUNTAS + ' · ' + fmt(e.aciertos * 0.05) + ' de 1</h2>' +
-    e.falladas.map(f => '<div class="review-item"><div>' + f.texto + '</div><div class="info-text">Pusiste ' + f.dada + ' · Era <strong>' + f.buena + '</strong></div><details><summary>Ver la foto</summary><img src="' + f.src + '" alt="Foto de la pregunta" loading="lazy" style="width:100%;border-radius:8px;"></details></div>').join('') +
+    e.falladas.map(f => '<div class="review-item"><div>' + f.texto + '</div><div class="info-text">Pusiste ' + f.dada + ' · Era <strong>' + f.buena + '</strong></div><details><summary>Ver la imagen</summary>' + (f.svg || '<img src="' + f.src + '" alt="Foto de la pregunta" loading="lazy" style="width:100%;border-radius:8px;">') + '</details></div>').join('') +
     '<button type="button" class="btn-primary" id="pOtra" style="width:100%;margin-top:10px;">VOLVER</button></div>');
   document.getElementById('pOtra').addEventListener('click', renderPsico);
 }
