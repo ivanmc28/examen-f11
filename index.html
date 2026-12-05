@@ -306,7 +306,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261205-114519';
+const APP_VERSION = '20261205-115344';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -760,7 +760,7 @@ function renderFisico(){
   }));
 }
 
-// --- Inglés: vocabulario ---
+// --- Inglés ---
 const VOCABULARIO = [
   ['fuera de juego','offside'],['falta','foul'],['falta grave','serious foul play'],['conducta violenta','violent conduct'],['conducta antideportiva','unsporting behaviour'],
   ['amonestación','caution'],['expulsión','sending-off'],['tarjeta amarilla','yellow card'],['tiro libre directo','direct free kick'],['tiro libre indirecto','indirect free kick'],
@@ -772,44 +772,143 @@ const VOCABULARIO = [
   ['simulación','simulation'],['ventaja','advantage'],['ataque prometedor','promising attack'],['ocasión manifiesta de gol','obvious goal-scoring opportunity'],['retrasar la reanudación','to delay the restart of play'],
   ['protestar','to dissent'],['agente externo','outside agent'],['informe arbitral','referee report']
 ];
-const INGLES_PREGUNTAS = 10;
+// Formato del examen de ascenso: 8 de vocabulario, 4 de reading, 4 de reglas y 4 de audio, a 0,25 (sobre 5).
+// Textos y preguntas propios. En cada pregunta la primera opción es la correcta; al pintarlas se barajan.
+const ING_REGLAS = [
+  ["How many players at least must a team have for a match to start or continue?",["Seven","Eight","Nine"]],
+  ["In top-level official competitions, how many substitutes may a team normally use during normal time?",["Five","Three","Seven"]],
+  ["Which of these is NOT compulsory player equipment?",["An undershirt","Shinguards","Socks"]],
+  ["At a free kick, how far from the ball must opponents be?",["9.15 metres","7 metres","11 metres"]],
+  ["At a throw-in, opponents must stand at least:",["2 metres from the point where it is taken","1 metre from the point where it is taken","9.15 metres from the point where it is taken"]],
+  ["At a dropped ball, the other players must remain at least:",["4 metres from the ball","2 metres from the ball","9.15 metres from the ball"]],
+  ["A goalkeeper holds the ball with the hands for more than eight seconds. What is awarded?",["A corner kick to the opponents","An indirect free kick to the opponents","A penalty kick to the opponents"]],
+  ["A player in an offside position receives the ball directly from a goal kick. The referee:",["Allows play to continue","Awards an indirect free kick","Orders the goal kick to be retaken"]],
+  ["The half-time interval must not exceed:",["15 minutes","10 minutes","20 minutes"]],
+  ["How far is the penalty mark from the goal line?",["11 metres","9.15 metres","16.5 metres"]],
+  ["A defender, not the goalkeeper, deliberately handles the ball and denies a goal. The player is:",["Sent off","Cautioned","Not sanctioned"]],
+  ["A reckless tackle must be punished with:",["A caution","A sending-off","No disciplinary action"]],
+  ["A challenge using excessive force is punished with:",["A sending-off","A caution","A verbal warning only"]],
+  ["The ball touches the referee and goes straight into the goal. Play restarts with:",["A dropped ball","A kick-off","An indirect free kick"]],
+  ["A direct free kick goes directly into the kicker's own goal. What is awarded?",["A corner kick","A goal","A goal kick"]],
+  ["A throw-in goes directly into the opponents' goal. The referee awards:",["A goal kick","A goal","A retake of the throw-in"]],
+  ["A player removes the shirt while celebrating a goal. The player must be:",["Cautioned","Sent off","Warned only"]],
+  ["The ball is out of play when:",["It has wholly passed over the goal line or touchline","Any part of it touches the line","Half of it has crossed the line"]],
+  ["How does the referee signal an indirect free kick?",["By raising an arm above the head","By pointing to the ground","By crossing both arms"]],
+  ["When the defending team forms a wall of three or more, attackers must be at least:",["1 metre from the wall","2 metres from the wall","4 metres from the wall"]]
+];
+const ING_LECTURAS = [
+  {titulo:"Match preparation", texto:"Good referees prepare long before kick-off. They usually arrive at the ground at least one hour early to inspect the pitch, check the goal nets and corner flags, and meet the team delegates. A short briefing with the assistant referees helps everyone to understand how they will cooperate, for example at offside situations or throw-ins. Preparation does not remove mistakes, but it reduces surprises and gives the officials more confidence.", preguntas:[
+    ["Why do referees arrive early?",["To inspect the pitch and meet the delegates","To train with the home team","To sell tickets"]],
+    ["What is the purpose of the briefing with the assistants?",["To agree how they will work together","To decide the final result","To choose the team captains"]],
+    ["According to the text, preparation:",["Reduces surprises","Removes all mistakes","Is only needed in finals"]],
+    ["Which item is mentioned in the pitch inspection?",["The corner flags","The scoreboard","The dressing room keys"]]]},
+  {titulo:"Advantage", texto:"When an offence happens, the referee does not always stop the match. If the non-offending team will benefit from continuing, the referee can apply advantage. This is signalled by extending both arms forward. If the expected advantage does not happen almost immediately, the referee may still penalise the original offence. Referees are more careful about applying advantage when the offence is serious, because player safety comes first.", preguntas:[
+    ["When can the referee apply advantage?",["When the non-offending team benefits from playing on","Only when the offence is inside the penalty area","Only in the second half"]],
+    ["How is advantage signalled?",["By extending both arms forward","By raising one arm above the head","By blowing the whistle twice"]],
+    ["If the advantage does not happen quickly, the referee:",["May penalise the original offence","Must abandon the match","Cannot do anything"]],
+    ["Why is the referee careful with serious offences?",["Because player safety comes first","Because the crowd dislikes advantage","Because the clock stops"]]]},
+  {titulo:"Fitness", texto:"Modern football is faster than ever, and referees need to be fit to stay close to play. Many officials train three or four times a week, combining short sprints with interval running. Fitness tests measure both speed and the ability to recover quickly between efforts. A tired referee may arrive late to an incident and see it from a poor angle, so physical preparation also affects the quality of decisions.", preguntas:[
+    ["How often do many officials train?",["Three or four times a week","Once a month","Only before tests"]],
+    ["What do fitness tests measure?",["Speed and recovery between efforts","Height and weight only","Knowledge of the Laws"]],
+    ["What may happen to a tired referee?",["Seeing an incident from a poor angle","Receiving a yellow card","Playing extra time"]],
+    ["The main idea of the text is that fitness:",["Helps referees make better decisions","Is more important for players than referees","Has no effect on decisions"]]]}
+];
+const ING_AUDIOS = [
+  {texto:"Hello, this is a summary of today's match. The home team won two goals to one. The first goal came after twelve minutes from a corner kick. In the second half the visiting goalkeeper was sent off for stopping the ball with his hands outside the penalty area. The referee added five minutes of additional time.", preguntas:[
+    ["What was the final score?",["Two to one","One to one","Three to one"]],
+    ["How did the first goal come?",["From a corner kick","From a penalty kick","From a throw-in"]],
+    ["Why was the goalkeeper sent off?",["He handled the ball outside the penalty area","He insulted the referee","He left the field without permission"]],
+    ["How much additional time was added?",["Five minutes","Three minutes","Ten minutes"]]]},
+  {texto:"Good evening. The match started fifteen minutes late because the visiting team's bus had a breakdown. At half time the score was nil nil. In the sixty third minute a supporter ran onto the field, and play stopped for three minutes. No one was injured.", preguntas:[
+    ["Why did the match start late?",["The visitors' bus had a breakdown","The pitch was flooded","The referee arrived late"]],
+    ["What was the score at half time?",["Nil nil","One nil","One one"]],
+    ["What happened in the sixty third minute?",["A supporter ran onto the field","A player was substituted","A penalty was awarded"]],
+    ["How long did play stop?",["Three minutes","Thirteen minutes","One minute"]]]},
+  {texto:"This is the referee speaking to both captains. Please remind your players that only the captain may approach me to ask about a decision. Any player who protests aggressively will be cautioned. If there is racist abuse, I will stop the match and follow the protocol. Let's enjoy a fair game.", preguntas:[
+    ["Who may approach the referee about a decision?",["Only the captain","Any player","The coach"]],
+    ["What happens to a player who protests aggressively?",["The player is cautioned","The player is substituted","Nothing happens"]],
+    ["What will the referee do in case of racist abuse?",["Stop the match and follow the protocol","Continue and report it later only","End the first half early"]],
+    ["Who is the referee speaking to?",["Both captains","The assistant referees","The supporters"]]]}
+];
+const PARTES_INGLES = [['vocabulario','Vocabulario',8],['reading','Reading',4],['reglas','Laws of the Game',4],['listening','Listening',4]];
 let _ingles = null;
-function renderIngles(){
-  _ingles = null;
-  if(!pintarSeccion('ingles',
-    '<div class="card"><h2>🇬🇧 Inglés: vocabulario arbitral</h2><div class="info-text">' + VOCABULARIO.length + ' términos. Cada test son ' + INGLES_PREGUNTAS + ' preguntas con tres opciones. No cuenta en tus estadísticas del teórico.</div>' +
-    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="btn-primary" id="iEsEn" style="flex:1;">ESPAÑOL → INGLÉS</button><button type="button" class="btn-primary" id="iEnEs" style="flex:1;">INGLÉS → ESPAÑOL</button></div></div>' +
-    '<div class="card"><h2>Lista de términos</h2>' + VOCABULARIO.map(p => '<div class="stat-row"><span>' + p[0] + '</span><span><strong>' + p[1] + '</strong></span></div>').join('') + '</div>')) return;
-  document.getElementById('iEsEn').addEventListener('click', () => empezarIngles(0));
-  document.getElementById('iEnEs').addEventListener('click', () => empezarIngles(1));
-}
-function empezarIngles(desde){
-  const preguntas = shuffle(VOCABULARIO).slice(0, INGLES_PREGUNTAS).map(p => {
-    const buena = p[1 - desde];
-    return {texto: p[desde], buena: buena, opciones: shuffle([buena].concat(shuffle(VOCABULARIO.filter(x => x !== p)).slice(0, 2).map(x => x[1 - desde])))};
+function preguntasIngles(parte){
+  const q = (texto, ops, extra) => Object.assign({parte: parte, texto: texto, buena: ops[0], opciones: shuffle(ops.slice())}, extra || {});
+  if(parte === 'vocabulario') return shuffle(VOCABULARIO).slice(0, 8).map(p => {
+    const d = Math.random() < 0.5 ? 0 : 1;
+    return q(p[d], [p[1 - d]].concat(shuffle(VOCABULARIO.filter(x => x !== p)).slice(0, 2).map(x => x[1 - d])));
   });
-  _ingles = {desde: desde, preguntas: preguntas, i: 0, aciertos: 0, falladas: [], elegida: null};
+  if(parte === 'reglas') return shuffle(ING_REGLAS).slice(0, 4).map(r => q(r[0], r[1]));
+  const bloque = shuffle(parte === 'reading' ? ING_LECTURAS : ING_AUDIOS)[0];
+  return bloque.preguntas.map(r => q(r[0], r[1], parte === 'reading' ? {lectura: bloque.texto} : {audio: bloque.texto}));
+}
+function getResultadosIngles(){
+  const m = leerJSON('f11_ingles', {}) || {};
+  return Object.keys(m).filter(id => m[id] && !m[id].borrado).map(id => ({n: numeroSeguro(m[id].n), total: numeroSeguro(m[id].total), p: String(m[id].p || ''), t: numeroSeguro(m[id].t)})).sort((a, b) => b.t - a.t);
+}
+function pararAudio(){ try{ window.speechSynthesis.cancel(); }catch(e){} }
+function leerEnVozAlta(texto){
+  try{
+    pararAudio();
+    const u = new SpeechSynthesisUtterance(texto);
+    u.lang = 'en-GB'; u.rate = 0.9;
+    const voz = window.speechSynthesis.getVoices().find(v => /^en[-_]GB/i.test(v.lang)) || window.speechSynthesis.getVoices().find(v => /^en/i.test(v.lang));
+    if(voz) u.voice = voz;
+    window.speechSynthesis.speak(u);
+    return true;
+  }catch(e){ return false; }
+}
+function renderIngles(){
+  _ingles = null; pararAudio();
+  const nombre = p => p === 'simulacro' ? 'Simulacro' : (PARTES_INGLES.find(x => x[0] === p) || [p, p])[1];
+  const hist = getResultadosIngles().slice(0, 15).map(r => '<div class="stat-row"><span>' + new Date(r.t).toLocaleDateString('es-ES') + ' · ' + escHtml(nombre(r.p)) + '</span><span><strong>' + r.n + '/' + r.total + '</strong>' + (r.p === 'simulacro' ? ' · ' + fmt(r.n * 0.25) + ' de 5' : '') + '</span></div>').join('') || '<div class="info-text">Todavía no has hecho ningún test.</div>';
+  if(!pintarSeccion('ingles',
+    '<div class="card"><h2>🇬🇧 Inglés</h2><div class="info-text">Mismo reparto que el examen: 8 de vocabulario, 4 de reading, 4 de reglas y 4 de audio, a 0,25 puntos. Textos propios, no son del comité. No cuenta en tus estadísticas del teórico.</div>' +
+    '<button type="button" class="btn-primary btn-lg" data-ing="simulacro" style="width:100%;margin-top:12px;">📝 SIMULACRO (sobre 5)</button>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;">' + PARTES_INGLES.map(p => '<button type="button" class="btn-outline" data-ing="' + p[0] + '" style="flex:1 1 140px;">' + p[1] + '</button>').join('') + '</div></div>' +
+    '<div class="card"><h2>Tus resultados</h2>' + hist + '</div>' +
+    '<div class="card"><details><summary><strong>Lista de vocabulario (' + VOCABULARIO.length + ')</strong></summary>' + VOCABULARIO.map(p => '<div class="stat-row"><span>' + p[0] + '</span><span><strong>' + p[1] + '</strong></span></div>').join('') + '</details></div>')) return;
+  app.querySelectorAll('[data-ing]').forEach(b => b.addEventListener('click', () => empezarIngles(b.dataset.ing)));
+}
+function empezarIngles(parte){
+  const preguntas = parte === 'simulacro' ? [].concat(...PARTES_INGLES.map(p => preguntasIngles(p[0]))) : preguntasIngles(parte);
+  _ingles = {parte: parte, preguntas: preguntas, i: 0, aciertos: 0, falladas: [], elegida: null};
   pintarPreguntaIngles();
 }
 function pintarPreguntaIngles(){
   const e = _ingles, q = e.preguntas[e.i];
   if(!q){
-    pintarSeccion('ingles', '<div class="card"><h2>Resultado: ' + e.aciertos + ' / ' + e.preguntas.length + '</h2>' +
-      (e.falladas.map(f => '<div class="stat-row"><span>' + f.texto + '</span><span><strong>' + f.buena + '</strong></span></div>').join('') || '<div class="info-text">Todas bien.</div>') +
-      '<button type="button" class="btn-primary" id="iOtra" style="width:100%;margin-top:12px;">OTRO TEST</button></div>');
-    document.getElementById('iOtra').addEventListener('click', () => empezarIngles(e.desde));
+    pararAudio();
+    const audios = Array.from(new Set(e.preguntas.filter(x => x.audio).map(x => x.audio)));
+    pintarSeccion('ingles', '<div class="card"><h2>Resultado: ' + e.aciertos + ' / ' + e.preguntas.length + (e.parte === 'simulacro' ? ' · ' + fmt(e.aciertos * 0.25) + ' de 5' : '') + '</h2>' +
+      (e.falladas.map(f => '<div class="review-item"><div>' + f.texto + '</div><div><strong>' + f.buena + '</strong></div></div>').join('') || '<div class="info-text">Todas bien.</div>') +
+      audios.map(a => '<div class="explicacion-box" style="margin-top:8px;"><strong>Texto del audio:</strong> ' + a + '</div>').join('') +
+      '<button type="button" class="btn-primary" id="iOtra" style="width:100%;margin-top:12px;">VOLVER A INGLÉS</button></div>');
+    document.getElementById('iOtra').addEventListener('click', renderIngles);
     return;
   }
   const hecha = e.elegida !== null;
-  pintarSeccion('ingles', '<div class="card"><div class="q-header"><span class="badge">Pregunta ' + (e.i + 1) + ' / ' + e.preguntas.length + '</span></div><div class="enunciado">' + q.texto + '</div>' +
+  pintarSeccion('ingles', '<div class="card"><div class="q-header"><span class="badge">Pregunta ' + (e.i + 1) + ' / ' + e.preguntas.length + '</span><span class="badge">' + (PARTES_INGLES.find(x => x[0] === q.parte) || ['', ''])[1] + '</span></div>' +
+    (q.lectura ? '<div class="explicacion-box" style="margin-bottom:12px;">' + q.lectura + '</div>' : '') +
+    (q.audio ? '<button type="button" class="btn-outline" id="iAudio" style="width:100%;margin-bottom:12px;">🔊 ESCUCHAR</button><div class="info-text hidden" id="iSinAudio">Este navegador no puede leer en voz alta.</div>' : '') +
+    '<div class="enunciado">' + q.texto + '</div>' +
     q.opciones.map((o, j) => '<button class="opcion' + (hecha && o === q.buena ? ' correcta' : (hecha && j === e.elegida ? ' incorrecta' : '')) + '" data-op="' + j + '"' + (hecha ? ' disabled' : '') + '><span class="letra">' + 'ABC'[j] + '</span>' + o + '</button>').join('') +
     (hecha ? '<button type="button" class="btn-primary" id="iSig" style="width:100%;margin-top:10px;">SIGUIENTE ▶</button>' : '') + '</div>');
+  if(q.audio) document.getElementById('iAudio').addEventListener('click', () => { if(!leerEnVozAlta(q.audio)) document.getElementById('iSinAudio').classList.remove('hidden'); });
   app.querySelectorAll('[data-op]').forEach(b => b.addEventListener('click', () => {
     e.elegida = Number(b.dataset.op);
     if(q.opciones[e.elegida] === q.buena) e.aciertos++; else e.falladas.push(q);
     pintarPreguntaIngles();
   }));
-  if(hecha) document.getElementById('iSig').addEventListener('click', () => { e.i++; e.elegida = null; pintarPreguntaIngles(); });
+  if(hecha) document.getElementById('iSig').addEventListener('click', () => {
+    e.i++; e.elegida = null; pararAudio();
+    if(!e.preguntas[e.i]){
+      const m = leerJSON('f11_ingles', {}) || {};
+      m[Date.now().toString(36)] = {n: e.aciertos, total: e.preguntas.length, p: e.parte, t: Date.now()};
+      guardarJSON('f11_ingles', m);
+    }
+    pintarPreguntaIngles();
+  });
 }
 
 // ---------- PANTALLA DE HISTORIAL ----------
@@ -2575,7 +2674,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
 // mayúsculas de minúsculas) es la clave de la cuenta. Pega abajo la URL de tu base de datos, sin barra final.
 // Si se deja vacía, la app funciona igual pero sin cuentas.
 var SYNC_URL = 'https://f11-examen-default-rtdb.europe-west1.firebasedatabase.app';
-var SYNC_CLAVES = ['f11_historial_borrado', 'f11_historial', 'f11_falladas', 'f11_marcadas', 'f11_vistas', 'f11_progreso', 'f11_repaso', 'f11_reportes', 'f11_por_reportar', 'f11_fisico', 'f11_fisico_cfg'];
+var SYNC_CLAVES = ['f11_historial_borrado', 'f11_historial', 'f11_falladas', 'f11_marcadas', 'f11_vistas', 'f11_progreso', 'f11_repaso', 'f11_reportes', 'f11_por_reportar', 'f11_fisico', 'f11_fisico_cfg', 'f11_ingles'];
 var sync = {sincronizando:false, pendiente:false, timer:null, estado:'inactivo', ultima:0, error:''};
 var panelUsuario = {modo:'login', u:'', error:'', ocupado:false};
 
@@ -2643,7 +2742,7 @@ function fusionarLista(k, lv, r, rt){
 
 // Repaso y reportes se guardan como objeto {id: {..., t}}: al fusionar gana, pregunta a pregunta, la entrada
 // con la fecha «t» más reciente.
-var CLAVES_MAPA = ['f11_repaso', 'f11_reportes', 'f11_fisico'];
+var CLAVES_MAPA = ['f11_repaso', 'f11_reportes', 'f11_fisico', 'f11_ingles'];
 function fusionarMapa(a, b){
   const esObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
   if(!esObj(a) && !esObj(b)) return null;
