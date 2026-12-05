@@ -13,6 +13,7 @@ App de exámenes de ascenso arbitral de Fútbol 11 (CTA/RFEF).
 
 - Raíz: solo lo que forma la app (`index.html`, `manifest.webmanifest`, `sw.js`) y este archivo.
 - `iconos/`: iconos de la PWA (los usan `index.html`, el manifest y `sw.js`).
+- `psico/`: fotos generadas con IA para el psicotécnico (en pruebas); sus preguntas están en `PSICO_FOTOS` de `index.html` y se escriben mirando cada foto.
 - `documentos/`: PDF vigentes. La app abre desde aquí los tres de la barra de documentos (Reglas de Juego y los dos resúmenes); en el banco, `fuente` guarda solo el nombre del archivo y la app añade `documentos/`.
 - `referencia/`: exámenes oficiales antiguos, `Preguntas_dudosas.pdf` y la clasificación de árbitros.
 - `banco/`: Excel exportado con el banco de preguntas.
