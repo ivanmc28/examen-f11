@@ -306,7 +306,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261205-132414';
+const APP_VERSION = '20261205-152719';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -444,6 +444,7 @@ function renderConfig(errorMsg){
   const progresoGuardado = hayProgresoGuardado();
   app.innerHTML = `
     ${botonInicioHtml()}
+    ${tarjetaFlojosHtml()}
     ${progresoGuardado ? `
     <div class="card" style="border-color:var(--amber);background:var(--amber-bg);">
       <h2 style="color:var(--amber-text);">⏸️ Tienes un examen sin terminar</h2>
@@ -596,7 +597,7 @@ function renderConfig(errorMsg){
   });
   document.getElementById('btnVerMarcadas').addEventListener('click', renderMarcadas);
   document.getElementById('btnVerReportes').addEventListener('click', renderReportes);
-  activarBotonInicio();
+  activarBotonInicio(); activarTarjetaFlojos();
   document.getElementById('btnBuscar').addEventListener('click', ()=>renderBuscador());
   const btnContinuar = document.getElementById('btnContinuarProgreso');
   if(btnContinuar) btnContinuar.addEventListener('click', continuarProgreso);
@@ -616,7 +617,7 @@ function huella(s){
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
 function enPruebas(){ const u = getUsuario(); return !!u && HUELLAS_PRUEBAS.indexOf(huella(u)) !== -1; }
-const SECCIONES = [['teorico','📖 Teórico'],['fisico','🏃 Físicas'],['ingles','🇬🇧 Inglés']];
+const SECCIONES = [['teorico','📖 Teórico'],['fisico','🏃 Físicas'],['ingles','🇬🇧 Inglés'],['video','🎬 Vídeo'],['acta','📝 Acta'],['psico','🧠 Psicotécnico']];
 function botonInicioHtml(){
   return enPruebas() ? '<button type="button" class="btn-outline" id="btnInicio" style="margin-bottom:12px;">◀ INICIO</button>' : '';
 }
@@ -624,16 +625,16 @@ function activarBotonInicio(){
   const b = document.getElementById('btnInicio');
   if(b) b.addEventListener('click', () => renderInicio());
 }
-// Primera pantalla: solo los tres apartados. Sin usuario en pruebas, se va directo al teórico.
+// Primera pantalla: solo los apartados. Sin usuario en pruebas, se va directo al teórico.
 function renderInicio(){
   if(!enPruebas()){ renderConfig(); return; }
   if(typeof pararTemporizador === 'function') pararTemporizador();
   mostrarDocsBar(false);
   app.innerHTML = '<div class="card" id="pantallaInicio"><h2>¿Qué quieres preparar?</h2>' +
-    SECCIONES.map(([k, t]) => '<button type="button" class="btn-primary btn-lg" data-seccion="' + k + '" style="display:block;width:100%;margin-top:14px;padding:26px 12px;font-size:1.25rem;">' + t + '</button>').join('') + '</div>';
+    SECCIONES.map(([k, t]) => '<button type="button" class="btn-primary btn-lg" data-seccion="' + k + '" style="display:block;width:100%;margin-top:14px;padding:18px 12px;font-size:1.2rem;">' + t + '</button>').join('') + '</div>';
   app.querySelectorAll('[data-seccion]').forEach(b => b.addEventListener('click', () => {
     const k = b.dataset.seccion;
-    if(k === 'fisico') renderFisico(); else if(k === 'ingles') renderIngles(); else renderConfig();
+    ({fisico: renderFisico, ingles: renderIngles, video: renderVideo, acta: renderActa, psico: renderPsico}[k] || (() => renderConfig()))();
   }));
 }
 function pintarSeccion(html){
@@ -1060,6 +1061,221 @@ function pintarPreguntaIngles(){
     pintarPreguntaIngles();
   });
 }
+
+// --- Acta ---
+// Supuestos inventados. Los apartados siguen el orden del acta; el modelo es orientativo y la corrección la marca el usuario.
+const APARTADOS_ACTA = [['datos','Portada: horas y resultado'],['cambios','Sustituciones y goles'],['1A','1.A Jugadores · amonestaciones'],['1B','1.B Jugadores · expulsiones'],['1C','1.C Jugadores · otras incidencias'],
+  ['2A','2.A Técnicos y dirigentes · amonestaciones'],['2B','2.B Técnicos y dirigentes · expulsiones'],['2C','2.C Técnicos y dirigentes · otras incidencias'],['3','3. Público'],['4','4. Deficiencias'],['5','5. Otras observaciones']];
+const SUPUESTOS_ACTA = [
+ {id:'a1', titulo:'Retraso, tarjetas habituales y ocasión de gol', local:'CD Ribera', visitante:'UD Molinos', hora:'17:00',
+  hechos:['El partido no empieza hasta las 17:15 porque el autobús del equipo visitante ha sufrido una avería. Te lo comunica su delegado a las 16:30.',
+   'Min. 12: gol del nº 9 local.','Min. 23: el nº 4 visitante derriba a un rival en la disputa del balón y corta un ataque prometedor.',
+   'Min. 38: el nº 7 local aleja el balón para que no se saque una falta.','Descanso 1-0. La segunda parte empieza a las 18:15.',
+   'Min. 55: el nº 2 visitante agarra a un delantero que se quedaba solo ante el portero, fuera del área.','Min. 63: en el local entra el nº 14 por el nº 7.',
+   'Min. 71: gol del nº 11 visitante.','Min. 80: el nº 9 local celebra una acción quitándose la camiseta. Final 1-1.'],
+  modelo:{datos:['Hora fijada 17:00; comienzo 17:15. Segunda parte 18:15.','Descanso: CD Ribera 1, UD Molinos 0. Final: 1-1.'],
+   cambios:['CD Ribera: el jugador nº 14 sustituye al nº 7 en el minuto 63.','Gol del nº 9 del CD Ribera (min. 12) y del nº 11 de la UD Molinos (min. 71).'],
+   '1A':['El jugador nº 4 de la UD Molinos fue amonestado en el minuto 23 por derribar a un contrario en la disputa del balón, cortando así un ataque prometedor.',
+     'El jugador nº 7 del CD Ribera fue amonestado en el minuto 38 por retrasar la reanudación del juego, alejando el balón.',
+     'El jugador nº 9 del CD Ribera fue amonestado en el minuto 80 por quitarse la camiseta en una celebración.'],
+   '1B':['El jugador nº 2 de la UD Molinos fue expulsado en el minuto 55 por agarrar a un contrario fuera del área, evitando así una ocasión manifiesta de gol.'],
+   '5':['El partido, fijado a las 17:00, comenzó a las 17:15 (15 minutos de retraso) debido a una avería del autobús del equipo visitante, que me fue comunicada por su delegado a las 16:30.']}},
+ {id:'a2', titulo:'Público, protocolo antirracista y deficiencias', local:'Atlético Llanos', visitante:'CF Torreón', hora:'12:00',
+  hechos:['Antes de empezar ves que la red de una portería está rota. El delegado de campo la repara y se empieza a las 12:00.',
+   'Min. 17: un aficionado de la grada local llama «mono» al nº 10 visitante. Lo oyes tú. Detienes el juego, activas el protocolo, el delegado de campo identifica y saca al aficionado; se reanuda en el minuto 20.',
+   'Min. 29: el entrenador visitante protesta de forma airada y con los brazos en alto.','Min. 40: gol del nº 8 local. Descanso 1-0; segunda parte a las 13:05.',
+   'Min. 66: una persona ajena al partido salta al campo y se acerca a un jugador. La retira el delegado de campo; el juego está parado 2 minutos y se reanuda con balón a tierra.',
+   'Min. 78: el nº 5 local golpea con el codo a un rival sin estar el balón en disputa. Final 1-0.','No hay agua caliente en el vestuario arbitral.'],
+  modelo:{datos:['Hora fijada 12:00; comienzo 12:00. Segunda parte 13:05.','Descanso y final: Atlético Llanos 1, CF Torreón 0.'],
+   cambios:['Gol del nº 8 del Atlético Llanos (min. 40).'],
+   '1B':['El jugador nº 5 del Atlético Llanos fue expulsado en el minuto 78 por golpear con el codo a un contrario, sin estar el balón en disputa.'],
+   '2A':['El entrenador del CF Torreón fue amonestado en el minuto 29 por protestar de forma airada, levantando los brazos, una decisión arbitral.'],
+   '3':['En el minuto 17, un aficionado de la grada local se dirigió al jugador nº 10 del CF Torreón en los siguientes términos: «mono». Lo oí personalmente. Detuve el juego y activé el protocolo antirracista; el delegado de campo identificó a la persona y la retiró de la grada. El juego se reanudó en el minuto 20.',
+     'En el minuto 66, una persona ajena al partido saltó al terreno de juego y se acercó a un jugador. Fue retirada por el delegado de campo. El juego estuvo detenido 2 minutos y se reanudó con balón a tierra.'],
+   '4':['Antes del partido, la red de una de las porterías estaba rota; fue reparada por el delegado de campo antes del inicio.','El vestuario arbitral no disponía de agua caliente.']}},
+ {id:'a3', titulo:'Doble amarilla, insulto tras expulsión y lesión', local:'CD Salinas', visitante:'Racing Encinar', hora:'16:30',
+  hechos:['Comienzo 16:30.','Min. 8: penalti a favor del visitante porque el portero local derriba a un delantero intentando jugar el balón; era una ocasión manifiesta de gol.',
+   'Min. 9: gol de penalti del nº 10 visitante.','Min. 31: el nº 6 local hace una entrada temeraria.','Min. 44: el nº 6 local no respeta la distancia en un tiro libre.',
+   'En el descanso (0-1), ese nº 6 te dice: «Eres un sinvergüenza». Se lo lleva su cuerpo técnico. La segunda parte empieza a las 17:35.',
+   'Min. 58: el nº 3 visitante choca con un rival, se lesiona y lo evacúa una ambulancia. El juego está parado 11 minutos. Entra el nº 15 en su lugar.',
+   'Min. 70: el delegado local entra al campo sin permiso para recriminarte una decisión, con las palabras «Estás robando».','Final 0-1.'],
+  modelo:{datos:['Hora fijada 16:30; comienzo 16:30. Segunda parte 17:35.','Descanso y final: CD Salinas 0, Racing Encinar 1.'],
+   cambios:['Racing Encinar: el jugador nº 15 sustituye al nº 3 en el minuto 58.','Gol del nº 10 del Racing Encinar desde el punto de penalti (min. 9).'],
+   '1A':['El portero del CD Salinas (indica su dorsal) fue amonestado en el minuto 8 por derribar a un contrario intentando jugar el balón, evitando una ocasión manifiesta de gol, acción sancionada con penalti.',
+     'El jugador nº 6 del CD Salinas fue amonestado en el minuto 31 por realizar una entrada de forma temeraria a un contrario.'],
+   '1B':['El jugador nº 6 del CD Salinas fue expulsado en el minuto 44 por ser amonestado por segunda vez, al no respetar la distancia reglamentaria en un tiro libre, después de haberlo sido en el minuto 31 por una entrada temeraria.'],
+   '1C':['En el descanso, el jugador nº 6 del CD Salinas, previamente expulsado, se dirigió a mí en los siguientes términos: «Eres un sinvergüenza». Fue retirado por miembros de su cuerpo técnico.',
+     'En el minuto 58, el jugador nº 3 del Racing Encinar se lesionó en un choque con un contrario y fue evacuado en ambulancia. El juego estuvo detenido 11 minutos.'],
+   '2B':['El delegado del CD Salinas fue expulsado en el minuto 70 por entrar en el terreno de juego sin permiso para recriminar una decisión arbitral, en los siguientes términos: «Estás robando».']}}
+];
+let _acta = null;
+function resultadosMapa(clave){
+  const m = leerJSON(clave, {}) || {};
+  return Object.keys(m).filter(id => /^[a-z0-9]+$/i.test(id) && m[id] && !m[id].borrado).map(id => Object.assign({}, m[id], {id: id})).sort((a, b) => numeroSeguro(b.t) - numeroSeguro(a.t));
+}
+function guardarEnMapa(clave, id, datos){ const m = leerJSON(clave, {}) || {}; m[id] = Object.assign(datos, {t: Date.now()}); guardarJSON(clave, m); }
+function nuevoId(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+function fechaCorta(t){ return new Date(numeroSeguro(t)).toLocaleDateString('es-ES'); }
+function renderActa(){
+  _acta = null;
+  const hechos = resultadosMapa('f11_acta');
+  const hist = hechos.slice(0, 15).map(r => '<div class="stat-row"><span>' + fechaCorta(r.t) + ' · ' + escHtml(String((SUPUESTOS_ACTA.find(x => x.id === r.s) || {}).titulo || '')) + '</span><span><strong>' + numeroSeguro(r.n) + '/' + numeroSeguro(r.total) + '</strong> · ' + numeroSeguro(r.min) + ' min</span></div>').join('') || '<div class="info-text">Todavía no has hecho ningún acta.</div>';
+  if(!pintarSeccion('<div class="card"><h2>📝 Redacción de acta</h2><div class="info-text">Supuestos inventados, con los apartados del acta. Escribes, ves el modelo al lado y marcas lo que pusiste bien. En el examen tienes 50 minutos.</div>' +
+    SUPUESTOS_ACTA.map(s => '<button type="button" class="btn-outline" data-sup="' + s.id + '" style="display:block;width:100%;margin-top:10px;">' + s.titulo + '</button>').join('') + '</div>' +
+    '<div class="card"><h2>Tus actas</h2>' + hist + '</div>')) return;
+  app.querySelectorAll('[data-sup]').forEach(b => b.addEventListener('click', () => escribirActa(b.dataset.sup)));
+}
+function leerBorradorActa(id){ const b = leerJSON('f11_acta_borrador', {}) || {}; return b[id] || {textos: {}, inicio: Date.now()}; }
+function enunciadoActa(s){
+  return '<div class="explicacion-box" style="margin-bottom:12px;"><strong>' + s.local + ' (local) – ' + s.visitante + ' (visitante). Hora fijada: ' + s.hora + '.</strong><ul style="margin:8px 0 0;padding-left:18px;">' + s.hechos.map(h => '<li>' + h + '</li>').join('') + '</ul></div>';
+}
+function escribirActa(id){
+  const s = SUPUESTOS_ACTA.find(x => x.id === id); if(!s) return;
+  const b = leerBorradorActa(id);
+  _acta = {s: s, b: b};
+  const guardar = () => { const m = leerJSON('f11_acta_borrador', {}) || {}; m[id] = b; try{ localStorage.setItem('f11_acta_borrador', JSON.stringify(m)); }catch(e){} };
+  guardar();
+  if(!pintarSeccion('<div class="card"><h2>' + s.titulo + '</h2>' + enunciadoActa(s) +
+    APARTADOS_ACTA.map(([k, t]) => '<label for="ac_' + k + '">' + t + '</label><textarea id="ac_' + k + '" data-ap="' + k + '" rows="3" spellcheck="false" style="width:100%;box-sizing:border-box;">' + escHtml(String(b.textos[k] || '')) + '</textarea>').join('') +
+    '<button type="button" class="btn-primary" id="acCorregir" style="width:100%;margin-top:12px;">CORREGIR</button></div>')) return;
+  app.querySelectorAll('[data-ap]').forEach(a => a.addEventListener('input', () => { b.textos[a.dataset.ap] = a.value; guardar(); }));
+  document.getElementById('acCorregir').addEventListener('click', () => corregirActa());
+}
+function corregirActa(){
+  const {s, b} = _acta;
+  const minutos = Math.max(1, Math.round((Date.now() - numeroSeguro(b.inicio)) / 60000));
+  if(!pintarSeccion('<div class="card"><h2>Corrección · ' + s.titulo + '</h2><div class="info-text">Marca cada frase del modelo que tengas bien: quién, dorsal, equipo, minuto, motivo y en su apartado. Las tildes también cuentan.</div>' + enunciadoActa(s) +
+    APARTADOS_ACTA.map(([k, t]) => {
+      const tuyo = String(b.textos[k] || '').trim(), mod = s.modelo[k] || [];
+      if(!tuyo && !mod.length) return '';
+      return '<div class="review-item"><div class="tag">' + t + '</div><div class="info-text">Lo tuyo:</div><div style="white-space:pre-wrap;">' + (escHtml(tuyo) || '<em>en blanco</em>') + '</div>' +
+        (mod.length ? '<div class="info-text" style="margin-top:8px;">Modelo:</div>' + mod.map(f => '<label class="nivel-opt"><input type="checkbox" class="acBien"><span>' + f + '</span></label>').join('')
+          : '<div class="error-box" style="margin-top:8px;">En el modelo este apartado va en blanco: revisa si iba en otro.</div>') + '</div>';
+    }).join('') +
+    '<button type="button" class="btn-primary" id="acGuardar" style="width:100%;">GUARDAR RESULTADO</button></div>')) return;
+  document.getElementById('acGuardar').addEventListener('click', () => {
+    const cajas = Array.from(app.querySelectorAll('.acBien'));
+    guardarEnMapa('f11_acta', nuevoId(), {s: s.id, n: cajas.filter(c => c.checked).length, total: cajas.length, min: minutos});
+    const m = leerJSON('f11_acta_borrador', {}) || {}; delete m[s.id]; try{ localStorage.setItem('f11_acta_borrador', JSON.stringify(m)); }catch(e){}
+    renderActa();
+  });
+}
+
+// --- Vídeo: registro de jugadas ---
+const TIPOS_JUGADA = ['Fuera de juego','Mano','Disputa / falta','Ocasión manifiesta o prometedora','Área de penalti','Otra'];
+const DEC_TECNICA = ['Sigue el juego','Tiro libre directo','Tiro libre indirecto','Penalti','Otra reanudación'];
+const DEC_DISCIPLINA = ['Sin tarjeta','Amarilla','Roja'];
+const CRITERIOS_VIDEO = ['¿Hay infracción? Fuera de juego, mano, falta o nada.','¿Cómo se reanuda? Libre directo, indirecto o penalti.',
+  'Intensidad: imprudente, sin tarjeta; temeraria, amarilla; fuerza excesiva o poner en peligro al rival, roja.',
+  'Ocasión manifiesta: distancia a portería, dirección del juego, posibilidad de controlar el balón, posición y número de defensores y atacantes.',
+  'Evitar ocasión manifiesta: roja. Si es penalti y se intentaba jugar el balón: amarilla.','Cortar ataque prometedor: amarilla. Si es penalti y se intentaba jugar el balón: sin tarjeta.',
+  'Mano voluntaria que evita gol u ocasión manifiesta: roja (salvo el portero en su área). Mano involuntaria con penalti: amarilla.',
+  'Fuera de juego: ¿interfiere en el juego, interfiere en un adversario o saca ventaja?'];
+function renderVideo(){
+  const jugadas = resultadosMapa('f11_video');
+  const opciones = lista => lista.map((x, i) => '<option value="' + i + '">' + x + '</option>').join('');
+  const campo = (id, t, lista) => '<label for="' + id + '">' + t + '</label><select id="' + id + '">' + opciones(lista) + '</select>';
+  const ix = (lista, v) => lista[numeroSeguro(v)] || lista[0];
+  const stats = TIPOS_JUGADA.map((t, i) => {
+    const l = jugadas.filter(j => numeroSeguro(j.tipo) === i); if(!l.length) return '';
+    const bien = l.filter(j => j.mt === j.ct && j.md === j.cd).length;
+    return {t: t, bien: bien, total: l.length};
+  }).filter(Boolean).sort((a, b) => a.bien / a.total - b.bien / b.total).map(x => '<div class="stat-row"><span>' + x.t + '</span><span><strong>' + x.bien + '/' + x.total + '</strong> bien</span></div>').join('');
+  const lista = jugadas.slice(0, 40).map(j => '<div class="review-item"><div class="tag">' + fechaCorta(j.t) + ' · ' + ix(TIPOS_JUGADA, j.tipo) + '</div>' + (j.q ? '<div>' + escHtml(String(j.q)) + '</div>' : '') +
+    '<div class="info-text">Pusiste: ' + ix(DEC_TECNICA, j.mt) + ' · ' + ix(DEC_DISCIPLINA, j.md) + '<br>Correcta: <strong>' + ix(DEC_TECNICA, j.ct) + ' · ' + ix(DEC_DISCIPLINA, j.cd) + '</strong></div>' +
+    '<button type="button" class="btn-outline btn-reporte" data-borrar="' + j.id + '">🗑 Borrar</button></div>').join('') || '<div class="info-text">Todavía no has apuntado ninguna jugada.</div>';
+  if(!pintarSeccion('<div class="card"><h2>🎬 Apuntar una jugada</h2><div class="info-text">Después de cada examen oficial o charla: qué pasaba, qué pusiste y qué dieron por bueno.</div>' +
+    campo('vTipo', 'Tipo', TIPOS_JUGADA) + '<label for="vQue">Qué pasaba</label><textarea id="vQue" rows="2" style="width:100%;box-sizing:border-box;"></textarea>' +
+    campo('vMt', 'Tu decisión técnica', DEC_TECNICA) + campo('vMd', 'Tu decisión disciplinaria', DEC_DISCIPLINA) +
+    campo('vCt', 'Técnica correcta', DEC_TECNICA) + campo('vCd', 'Disciplinaria correcta', DEC_DISCIPLINA) +
+    '<button type="button" class="btn-primary" id="vGuardar" style="width:100%;margin-top:12px;">GUARDAR JUGADA</button></div>' +
+    (stats ? '<div class="card"><h2>Dónde fallas más</h2>' + stats + '</div>' : '') +
+    '<div class="card"><details><summary><strong>Criterios para decidir</strong></summary><ul style="padding-left:18px;">' + CRITERIOS_VIDEO.map(c => '<li>' + c + '</li>').join('') + '</ul></details></div>' +
+    '<div class="card"><h2>Tus jugadas</h2>' + lista + '</div>')) return;
+  const v = id => Number(document.getElementById(id).value);
+  document.getElementById('vGuardar').addEventListener('click', () => {
+    guardarEnMapa('f11_video', nuevoId(), {tipo: v('vTipo'), q: document.getElementById('vQue').value.trim(), mt: v('vMt'), md: v('vMd'), ct: v('vCt'), cd: v('vCd')});
+    renderVideo();
+  });
+  app.querySelectorAll('[data-borrar]').forEach(b => b.addEventListener('click', () => {
+    confirmarEnPantalla(b, '¿Borrar esta jugada?', 'SÍ, BORRAR', () => { guardarEnMapa('f11_video', b.dataset.borrar, {borrado: true}); renderVideo(); });
+  }));
+}
+
+// --- Psicotécnico: atención visual ---
+// Formato propio (el comité solo dice: 20 preguntas de atención a estímulos visuales en un tiempo dado).
+const PSICO_PREGUNTAS = 20, PSICO_MS = 4000;
+let _psico = null;
+function azar(n){ return Math.floor(Math.random() * n); }
+function preguntaPsico(i){
+  const tipo = i % 3;
+  const opcionesNum = n => shuffle(Array.from(new Set([n, n + 1, n > 0 ? n - 1 : n + 3, n + 2])));
+  if(tipo === 0){
+    const simbolos = shuffle(['▲','●','■','◆','★']).slice(0, 4), n = 3 + azar(6);
+    const rejilla = shuffle(Array.from({length: 25}, (_, k) => k < n ? simbolos[0] : simbolos[1 + azar(3)]));
+    return {estimulo: '<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;font-size:1.8rem;text-align:center;max-width:280px;margin:0 auto;">' + rejilla.map(x => '<span>' + x + '</span>').join('') + '</div>',
+      previa: 'Cuenta los ' + simbolos[0], texto: '¿Cuántos ' + simbolos[0] + ' había?', buena: String(n), opciones: opcionesNum(n).map(String)};
+  }
+  if(tipo === 1){
+    const letras = 'ABDEKMNPRTVXZ23456789';
+    const a = Array.from({length: 8}, () => letras[azar(letras.length)]).join('');
+    let b = a;
+    if(Math.random() < 0.5){ const k = azar(a.length); let c = a[k]; while(c === a[k]) c = letras[azar(letras.length)]; b = a.slice(0, k) + c + a.slice(k + 1); }
+    return {estimulo: '<div style="font-family:monospace;font-size:1.8rem;text-align:center;letter-spacing:3px;">' + a + '<br>' + b + '</div>', previa: 'Compara los dos códigos', texto: '¿Eran iguales?', buena: a === b ? 'Sí' : 'No', opciones: ['Sí','No']};
+  }
+  const nums = shuffle(Array.from({length: 23}, (_, k) => k + 1)), vistos = nums.slice(0, 6), fuera = nums[6];
+  return {estimulo: '<div style="font-size:1.8rem;text-align:center;">' + vistos.join(' &nbsp; ') + '</div>', previa: 'Memoriza los dorsales', texto: '¿Qué dorsal NO estaba?', buena: String(fuera), opciones: shuffle([fuera].concat(shuffle(vistos).slice(0, 3))).map(String)};
+}
+function renderPsico(){
+  _psico = null;
+  const hist = resultadosMapa('f11_psico').slice(0, 15).map(r => '<div class="stat-row"><span>' + fechaCorta(r.t) + '</span><span><strong>' + numeroSeguro(r.n) + '/' + PSICO_PREGUNTAS + '</strong> · ' + fmt(numeroSeguro(r.n) * 0.05) + ' de 1</span></div>').join('') || '<div class="info-text">Todavía no has hecho ninguno.</div>';
+  if(!pintarSeccion('<div class="card"><h2>🧠 Psicotécnico</h2><div class="info-text">' + PSICO_PREGUNTAS + ' preguntas de atención visual: ves algo durante ' + PSICO_MS / 1000 + ' segundos y respondes. El formato es inventado, no el del comité.</div>' +
+    '<button type="button" class="btn-primary btn-lg" id="pEmpezar" style="width:100%;margin-top:12px;">EMPEZAR</button></div><div class="card"><h2>Tus resultados</h2>' + hist + '</div>')) return;
+  document.getElementById('pEmpezar').addEventListener('click', () => { _psico = {i: 0, aciertos: 0}; mostrarPsico(); });
+}
+function mostrarPsico(){
+  const e = _psico; if(!e) return;
+  if(e.i >= PSICO_PREGUNTAS){
+    guardarEnMapa('f11_psico', nuevoId(), {n: e.aciertos});
+    pintarSeccion('<div class="card"><h2>Resultado: ' + e.aciertos + ' / ' + PSICO_PREGUNTAS + ' · ' + fmt(e.aciertos * 0.05) + ' de 1</h2><button type="button" class="btn-primary" id="pOtra" style="width:100%;">VOLVER</button></div>');
+    document.getElementById('pOtra').addEventListener('click', renderPsico);
+    return;
+  }
+  const q = preguntaPsico(e.i);
+  if(!pintarSeccion('<div class="card" id="pCaja"><span class="badge">' + (e.i + 1) + ' / ' + PSICO_PREGUNTAS + '</span><div class="enunciado">' + q.previa + '</div>' + q.estimulo + '</div>')) return;
+  const caja = document.getElementById('pCaja');
+  setTimeout(() => {
+    if(_psico !== e || document.getElementById('pCaja') !== caja) return;   // se ha salido de la pantalla
+    caja.innerHTML = '<span class="badge">' + (e.i + 1) + ' / ' + PSICO_PREGUNTAS + '</span><div class="enunciado">' + q.texto + '</div>' + q.opciones.map((o, j) => '<button class="opcion" data-op="' + j + '">' + o + '</button>').join('');
+    caja.querySelectorAll('[data-op]').forEach(b => b.addEventListener('click', () => {
+      if(q.opciones[Number(b.dataset.op)] === q.buena) e.aciertos++;
+      e.i++; mostrarPsico();
+    }));
+  }, PSICO_MS);
+}
+
+// --- Temas flojos: reglas con peor porcentaje en tus exámenes ---
+const FLOJOS_MIN = 4, FLOJOS_REGLAS = 4, FLOJOS_PREGUNTAS = 20;
+function reglasFlojas(){
+  const acu = {};
+  getHistorial().forEach(e => Object.entries(e.statsPorRegla || {}).forEach(([r, s]) => { if(!acu[r]) acu[r] = {ok: 0, total: 0}; acu[r].ok += s.ok; acu[r].total += s.total; }));
+  return Object.entries(acu).filter(([, s]) => s.total >= FLOJOS_MIN && s.ok < s.total).map(([r, s]) => ({regla: r, ok: s.ok, total: s.total, pct: Math.round(s.ok / s.total * 100)})).sort((a, b) => a.pct - b.pct).slice(0, FLOJOS_REGLAS);
+}
+function tarjetaFlojosHtml(){
+  if(!enPruebas()) return '';
+  const l = reglasFlojas();
+  if(!l.length) return '';
+  return '<div class="card" id="tarjetaFlojos"><h2>🎯 Tus temas flojos</h2>' + l.map(x => '<div class="stat-row"><span>' + escHtml(x.regla) + '</span><span>' + x.ok + '/' + x.total + ' (' + x.pct + '%)</span></div>').join('') +
+    '<button type="button" class="btn-primary" id="btnFlojos" style="width:100%;margin-top:10px;">EXAMEN DE ' + FLOJOS_PREGUNTAS + ' PREGUNTAS DE ESTOS TEMAS</button></div>';
+}
+function examenDeFlojos(){
+  const reglas = reglasFlojas().map(x => x.regla);
+  const porRegla = reglas.map(r => shuffle(BANCO_REGLAS.filter(q => textoSeguro(q.regla || 'Otras') === r).map(q => q.id)));
+  const ids = [];
+  for(let i = 0; ids.length < FLOJOS_PREGUNTAS && porRegla.some(l => i < l.length); i++) porRegla.forEach(l => { if(i < l.length && ids.length < FLOJOS_PREGUNTAS) ids.push(l[i]); });
+  if(ids.length) generarExamenDesdeIds(ids, false);
+}
+function activarTarjetaFlojos(){ const b = document.getElementById('btnFlojos'); if(b) b.addEventListener('click', examenDeFlojos); }
 
 // ---------- PANTALLA DE HISTORIAL ----------
 // La evolución solo cuenta exámenes (no repasos) con al menos MIN_RESPONDIDAS preguntas respondidas;
@@ -2824,7 +3040,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
 // mayúsculas de minúsculas) es la clave de la cuenta. Pega abajo la URL de tu base de datos, sin barra final.
 // Si se deja vacía, la app funciona igual pero sin cuentas.
 var SYNC_URL = 'https://f11-examen-default-rtdb.europe-west1.firebasedatabase.app';
-var SYNC_CLAVES = ['f11_historial_borrado', 'f11_historial', 'f11_falladas', 'f11_marcadas', 'f11_vistas', 'f11_progreso', 'f11_repaso', 'f11_reportes', 'f11_por_reportar', 'f11_fisico', 'f11_fisico_cfg', 'f11_ingles'];
+var SYNC_CLAVES = ['f11_historial_borrado', 'f11_historial', 'f11_falladas', 'f11_marcadas', 'f11_vistas', 'f11_progreso', 'f11_repaso', 'f11_reportes', 'f11_por_reportar', 'f11_fisico', 'f11_fisico_cfg', 'f11_ingles', 'f11_video', 'f11_acta', 'f11_psico'];
 var sync = {sincronizando:false, pendiente:false, timer:null, estado:'inactivo', ultima:0, error:''};
 var panelUsuario = {modo:'login', u:'', error:'', ocupado:false};
 
@@ -2892,7 +3108,7 @@ function fusionarLista(k, lv, r, rt){
 
 // Repaso y reportes se guardan como objeto {id: {..., t}}: al fusionar gana, pregunta a pregunta, la entrada
 // con la fecha «t» más reciente.
-var CLAVES_MAPA = ['f11_repaso', 'f11_reportes', 'f11_fisico', 'f11_ingles'];
+var CLAVES_MAPA = ['f11_repaso', 'f11_reportes', 'f11_fisico', 'f11_ingles', 'f11_video', 'f11_acta', 'f11_psico'];
 function fusionarMapa(a, b){
   const esObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
   if(!esObj(a) && !esObj(b)) return null;
@@ -3029,7 +3245,7 @@ async function entrarConUsuario(u){
   let ultimo = ''; try{ ultimo = localStorage.getItem('f11_ultimo_usuario') || ''; }catch(e){}
   if(ultimo && ultimo !== u){      // otra persona usó este dispositivo: empezar limpio
     SYNC_CLAVES.forEach(k=>{ try{ localStorage.removeItem(k); localStorage.removeItem('f11_mod_' + k); localStorage.removeItem(k + '_log'); }catch(e){} });
-    try{ localStorage.removeItem('f11_sin_subir'); }catch(e){}
+    try{ localStorage.removeItem('f11_sin_subir'); localStorage.removeItem('f11_acta_borrador'); }catch(e){}
   }
   try{ localStorage.setItem('f11_usuario', u); localStorage.setItem('f11_ultimo_usuario', u); }catch(e){}
   await sincronizar({primera: ultimo !== u});
