@@ -306,7 +306,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261205-202558';
+const APP_VERSION = '20261205-204044';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -617,7 +617,7 @@ function huella(s){
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
 function enPruebas(){ const u = getUsuario(); return !!u && HUELLAS_PRUEBAS.indexOf(huella(u)) !== -1; }
-const SECCIONES = [['teorico','📖 Teórico'],['fisico','🏃 Físicas'],['ingles','🇬🇧 Inglés'],['video','🎬 Vídeo'],['acta','📝 Acta'],['psico','🧠 Psicotécnico']];
+const SECCIONES = [['teorico','📖 Teórico'],['fisico','🏃 Físicas'],['video','🎬 Vídeo'],['acta','📝 Acta'],['psico','🧠 Psicotécnico']];
 function botonInicioHtml(){
   return enPruebas() ? '<button type="button" class="btn-outline" id="btnInicio" style="margin-bottom:12px;">◀ INICIO</button>' : '';
 }
@@ -625,6 +625,7 @@ function activarBotonInicio(){
   const b = document.getElementById('btnInicio');
   if(b) b.addEventListener('click', () => renderInicio());
 }
+// Inglés queda oculto (el comité no lo puntúa en 2026/2027); su código se conserva por si vuelve.
 // Primera pantalla: solo los apartados. Sin usuario en pruebas, se va directo al teórico.
 function renderInicio(){
   if(!enPruebas()){ renderConfig(); return; }
@@ -650,7 +651,7 @@ function pintarSeccion(html){
 
 // --- Físicas ---
 // Baremo del comité para árbitros, temporada 2026/2027 (comunicado 8, 18/09/2026, apartados 5.1 y 5.2).
-// «f11_fisico_cfg»: {cat}. «f11_fisico»: {id: {f, s:[tiempos], y, fl, c, t}}.
+// «f11_fisico_cfg»: {cat}. «f11_fisico»: {id: {f, s:[tiempos], y, c, t}}.
 const SERIES = 4;
 const MEDIA_CON_PUNTOS = 5.80;                                    // media por encima → 0 puntos
 const PUNTOS_MEDIA = [[5.30, 4], [5.40, 3], [5.50, 2.5], [5.60, 2], [5.70, 1.5], [5.81, 1]];   // media por debajo de → puntos
@@ -734,7 +735,7 @@ function renderFisico(){
   const fila = h => '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;">' + h + '</div>';
   const hoy = new Date(); const fecha = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const sesiones = getSesiones();
-  const lista = sesiones.map(s => '<div class="review-item"><div class="tag">' + (s.f ? s.f.split('-').reverse().join('/') : 'sin fecha') + '</div>' + (s.fl ? '<div class="tag">con flato</div>' : '') +
+  const lista = sesiones.map(s => '<div class="review-item"><div class="tag">' + (s.f ? s.f.split('-').reverse().join('/') : 'sin fecha') + '</div>' + 
     resumenSesion(s, c) + (s.c ? '<div class="info-text">' + escHtml(s.c) + '</div>' : '') +
     '<button type="button" class="btn-outline btn-reporte" data-borrar="' + s.id + '">🗑 Borrar</button></div>').join('') || '<div class="info-text">Todavía no has apuntado ninguna prueba.</div>';
   const cat = CATEGORIAS[c.cat], max = maxSerie(c), min = minYoyo(c);
@@ -750,8 +751,7 @@ function renderFisico(){
     '<label>Tiempos de los sprints (segundos)</label>' + fila(Array.from({length: SERIES}, (_, i) => '<input type="text" inputmode="decimal" class="fSprint" aria-label="Tiempo ' + (i + 1) + '" placeholder="' + (i + 1) + 'º" style="flex:1 1 70px;min-width:0;">').join('')) +
     '<div class="explicacion-box hidden" id="fCalculo"></div>' +
     '<label for="fYoyo">Yo-Yo (nivel.ida)</label><input type="text" inputmode="decimal" id="fYoyo" placeholder="18.6">' +
-    '<label class="nivel-opt"><input type="checkbox" id="fFlato"><span>Tuve flato</span></label>' +
-    '<label for="fComentario">Notas</label><textarea id="fComentario" rows="2" style="width:100%;box-sizing:border-box;" placeholder="Qué comiste, cómo calentaste…"></textarea>' +
+        '<label for="fComentario">Notas</label><textarea id="fComentario" rows="2" style="width:100%;box-sizing:border-box;" placeholder="Qué comiste, cómo calentaste…"></textarea>' +
     '<div id="fResultado" style="margin:10px 0;"></div><div class="error-box hidden" id="fError"></div>' +
     '<button type="button" class="btn-primary" id="fGuardar" style="width:100%;">GUARDAR PRUEBA</button></div>' +
     '<div class="card"><h2>📋 Tus pruebas</h2>' + lista + '</div>' +
@@ -783,7 +783,7 @@ function renderFisico(){
     const mal = t.some(x => x.trim() && leerNumero(x) === null) || (y && leerYoyo(y) === null);
     const err = mal ? 'Revisa los números (tiempos como 5,19; Yo-Yo como 18.6).' : (!y && !t.some(x => x.trim()) ? 'Pon al menos un tiempo o el Yo-Yo.' : '');
     if(err){ $('fError').textContent = err; $('fError').classList.remove('hidden'); return; }
-    guardarSesion(Date.now().toString(36) + Math.random().toString(36).slice(2, 5), {f: $('fFecha').value, s: t.map(leerNumero).filter(x => x !== null), y: y.replace(',', '.'), fl: $('fFlato').checked, c: $('fComentario').value.trim()});
+    guardarSesion(Date.now().toString(36) + Math.random().toString(36).slice(2, 5), {f: $('fFecha').value, s: t.map(leerNumero).filter(x => x !== null), y: y.replace(',', '.'), c: $('fComentario').value.trim()});
     renderFisico();
   });
   $('cCat').addEventListener('change', () => { guardarJSON('f11_fisico_cfg', {cat: $('cCat').value}); renderFisico(); });
