@@ -306,7 +306,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261204-165916';
+const APP_VERSION = '20261205-112313';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -443,6 +443,7 @@ function renderConfig(errorMsg){
   const totalNormativaDisp = BANCO_NORMATIVA.length;
   const progresoGuardado = hayProgresoGuardado();
   app.innerHTML = `
+    ${selectorSeccionHtml('teorico')}
     ${progresoGuardado ? `
     <div class="card" style="border-color:var(--amber);background:var(--amber-bg);">
       <h2 style="color:var(--amber-text);">⏸️ Tienes un examen sin terminar</h2>
@@ -595,11 +596,225 @@ function renderConfig(errorMsg){
   });
   document.getElementById('btnVerMarcadas').addEventListener('click', renderMarcadas);
   document.getElementById('btnVerReportes').addEventListener('click', renderReportes);
+  activarSelectorSeccion();
   document.getElementById('btnBuscar').addEventListener('click', ()=>renderBuscador());
   const btnContinuar = document.getElementById('btnContinuarProgreso');
   if(btnContinuar) btnContinuar.addEventListener('click', continuarProgreso);
   const btnDescartar = document.getElementById('btnDescartarProgreso');
   if(btnDescartar) btnDescartar.addEventListener('click', ()=>{ borrarProgreso(); renderConfig(); });
+}
+
+// ---------- SECCIONES EN PRUEBAS: FÍSICAS E INGLÉS ----------
+// De momento solo se enseñan a un usuario. Se compara una huella del nombre para no escribirlo en el código;
+// esto esconde las secciones, no las protege.
+const HUELLAS_PRUEBAS = ['1j9h084c9p4'];
+function huella(s){
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for(let i = 0; i < s.length; i++){ const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+}
+function enPruebas(){ const u = getUsuario(); return !!u && HUELLAS_PRUEBAS.indexOf(huella(u)) !== -1; }
+const SECCIONES = [['teorico','📖 Teórico'],['fisico','🏃 Físicas'],['ingles','🇬🇧 Inglés']];
+function selectorSeccionHtml(activa){
+  if(!enPruebas()) return '';
+  return '<div class="card" id="selectorSeccion"><h2>¿Qué quieres preparar?</h2><div class="toggle-config" style="flex-wrap:wrap;">' +
+    SECCIONES.map(([k, t]) => '<button type="button" data-seccion="' + k + '" class="' + (k === activa ? 'active' : '') + '">' + t + '</button>').join('') + '</div></div>';
+}
+function activarSelectorSeccion(){
+  app.querySelectorAll('[data-seccion]').forEach(b => b.addEventListener('click', () => {
+    const k = b.dataset.seccion;
+    if(k === 'fisico') renderFisico(); else if(k === 'ingles') renderIngles(); else renderConfig();
+  }));
+}
+function pintarSeccion(activa, html){
+  if(!enPruebas()){ renderConfig(); return false; }
+  if(typeof pararTemporizador === 'function') pararTemporizador();
+  mostrarDocsBar(false);
+  app.innerHTML = selectorSeccionHtml(activa) + html +
+    '<div style="display:flex;gap:10px;margin-bottom:16px;"><button class="btn-outline" id="btnVolverConfig" style="flex:1;">◀ VOLVER AL TEÓRICO</button></div>';
+  activarSelectorSeccion();
+  document.getElementById('btnVolverConfig').addEventListener('click', () => renderConfig());
+  return true;
+}
+
+// --- Físicas ---
+// «f11_fisico_cfg»: marcas mínimas y máximas que pone cada uno. «f11_fisico»: {id: {f, s:[tiempos], y, fl, c, t}}.
+const FISICO_CFG = {n:4, tLim:5.3, tTop:null, tMax:null, yMin:'', yTop:'', notaMin:5, notaTop:10};
+function leerNumero(v){ const x = parseFloat(String(v == null ? '' : v).trim().replace(',', '.')); return isFinite(x) && x > 0 ? x : null; }
+function getFisicoCfg(){
+  const g = leerJSON('f11_fisico_cfg', {}) || {};
+  const c = Object.assign({}, FISICO_CFG);
+  ['n','tLim','tTop','tMax','notaMin','notaTop'].forEach(k => { if(k in g) c[k] = leerNumero(g[k]); });
+  c.n = Math.min(12, Math.max(1, Math.round(c.n || 4)));
+  c.notaMin = c.notaMin || 5; c.notaTop = c.notaTop || 10;
+  ['yMin','yTop'].forEach(k => { c[k] = leerYoyo(g[k]) === null ? '' : String(g[k]).trim().replace(',', '.'); });
+  return c;
+}
+// «18.6» es nivel 18, ida y vuelta 6 (no el decimal 18,6): 18.2 va antes que 18.10
+function leerYoyo(v){
+  const m = String(v == null ? '' : v).trim().match(/^(\d{1,2})(?:[.,](\d{1,2}))?$/);
+  if(!m) return null;
+  return Number(m[1]) + Math.min(15, Math.max(0, Number(m[2] || 1) - 1)) / 16;
+}
+function interpolarNota(avance, c){ return Math.min(c.notaTop, c.notaMin + Math.max(0, avance) * (c.notaTop - c.notaMin)); }
+function notaSprints(tiempos, c){
+  const t = (tiempos || []).map(leerNumero).filter(x => x !== null);
+  if(t.length === 0) return null;
+  const media = Math.round(t.reduce((a, b) => a + b, 0) / t.length * 1000) / 1000;
+  const r = {media: media, completos: t.length >= c.n, apto: null, nota: null, motivo: ''};
+  if(!r.completos){ r.motivo = 'faltan tiempos'; return r; }
+  if(c.tMax && t.some(x => x > c.tMax)){ r.apto = false; r.motivo = 'un intento pasa de ' + fmt(c.tMax); return r; }
+  if(c.tLim){
+    r.apto = media < c.tLim;
+    if(!r.apto) r.motivo = 'la media no baja de ' + fmt(c.tLim);
+    else if(c.tTop && c.tTop < c.tLim) r.nota = interpolarNota((c.tLim - media) / (c.tLim - c.tTop), c);
+  }
+  return r;
+}
+function notaYoyo(valor, c){
+  const v = leerYoyo(valor);
+  if(v === null) return null;
+  const min = leerYoyo(c.yMin), top = leerYoyo(c.yTop);
+  const r = {apto: null, nota: null};
+  if(min !== null){
+    r.apto = v >= min;
+    if(r.apto && top !== null && top > min) r.nota = interpolarNota((v - min) / (top - min), c);
+  }
+  return r;
+}
+function fmt(x, d){ return Number(x).toFixed(d === undefined ? 2 : d).replace('.', ','); }
+function textoNota(r){
+  if(!r) return '—';
+  if(r.apto === false) return '❌ NO APTO' + (r.motivo ? ' (' + r.motivo + ')' : '');
+  if(r.apto === true) return '✅ Apto' + (r.nota === null ? ' (pon la marca máxima para ver la nota)' : ' · nota ' + fmt(r.nota, 1));
+  return r.motivo || 'pon la marca mínima para valorarlo';
+}
+function getSesiones(){
+  const m = leerJSON('f11_fisico', {}) || {};
+  return Object.keys(m).filter(id => /^[a-z0-9]+$/i.test(id) && m[id] && !m[id].borrado).map(id => {
+    const s = m[id];
+    return {id: id, f: /^\d{4}-\d{2}-\d{2}$/.test(s.f) ? s.f : '', s: (Array.isArray(s.s) ? s.s : []).map(leerNumero).filter(x => x !== null),
+      y: leerYoyo(s.y) === null ? '' : String(s.y), fl: !!s.fl, c: String(s.c || ''), t: numeroSeguro(s.t)};
+  }).sort((a, b) => b.f.localeCompare(a.f) || b.t - a.t);
+}
+function guardarSesion(id, datos){ const m = leerJSON('f11_fisico', {}) || {}; m[id] = Object.assign(datos, {t: Date.now()}); guardarJSON('f11_fisico', m); }
+function resumenSesion(s, c){
+  const sp = notaSprints(s.s, c), yo = notaYoyo(s.y, c);
+  let h = '';
+  if(sp) h += '<div class="stat-row"><span>Sprints: ' + s.s.map(x => fmt(x)).join(' · ') + ' → media <strong>' + fmt(sp.media, 3) + '</strong></span><span>' + textoNota(sp) + '</span></div>';
+  if(yo) h += '<div class="stat-row"><span>Yo-Yo: <strong>' + escHtml(s.y) + '</strong></span><span>' + textoNota(yo) + '</span></div>';
+  if(sp && yo && sp.nota !== null && yo.nota !== null) h += '<div class="stat-row"><span>Media de las dos (orientativa)</span><span><strong>' + fmt((sp.nota + yo.nota) / 2, 1) + '</strong></span></div>';
+  return h;
+}
+function renderFisico(){
+  const c = getFisicoCfg();
+  const v = x => x === null || x === '' ? '' : String(x).replace('.', ',');
+  const campo = (id, texto, valor, pista) => '<div style="flex:1 1 140px;"><label for="' + id + '">' + texto + '</label><input type="text" inputmode="decimal" id="' + id + '" value="' + escHtml(v(valor)) + '" placeholder="' + (pista || '') + '" style="width:100%;box-sizing:border-box;"></div>';
+  const fila = h => '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px;">' + h + '</div>';
+  const hoy = new Date(); const fecha = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const sesiones = getSesiones();
+  const lista = sesiones.map(s => '<div class="review-item"><div class="tag">' + (s.f ? s.f.split('-').reverse().join('/') : 'sin fecha') + '</div>' + (s.fl ? '<div class="tag">con flato</div>' : '') +
+    resumenSesion(s, c) + (s.c ? '<div class="info-text">' + escHtml(s.c) + '</div>' : '') +
+    '<button type="button" class="btn-outline btn-reporte" data-borrar="' + s.id + '">🗑 Borrar</button></div>').join('') || '<div class="info-text">Todavía no has apuntado ninguna prueba.</div>';
+  if(!pintarSeccion('fisico',
+    '<div class="card"><h2>🏃 Apuntar una prueba</h2>' +
+    '<label for="fFecha">Fecha</label><input type="date" id="fFecha" value="' + fecha + '">' +
+    '<label>Tiempos de los sprints (segundos)</label>' + fila(Array.from({length: c.n}, (_, i) => '<input type="text" inputmode="decimal" class="fSprint" aria-label="Tiempo ' + (i + 1) + '" placeholder="' + (i + 1) + 'º" style="flex:1 1 70px;min-width:0;">').join('')) +
+    '<div class="explicacion-box hidden" id="fCalculo"></div>' +
+    fila(campo('fYoyo', 'Yo-Yo (nivel.ida)', '', '18.6')) +
+    '<label class="nivel-opt"><input type="checkbox" id="fFlato"><span>Tuve flato</span></label>' +
+    '<label for="fComentario">Notas</label><textarea id="fComentario" rows="2" style="width:100%;box-sizing:border-box;" placeholder="Qué comiste, cómo calentaste…"></textarea>' +
+    '<div id="fResultado" style="margin:10px 0;"></div><div class="error-box hidden" id="fError"></div>' +
+    '<button type="button" class="btn-primary" id="fGuardar" style="width:100%;">GUARDAR PRUEBA</button></div>' +
+    '<div class="card"><h2>📋 Tus pruebas</h2>' + lista + '</div>' +
+    '<div class="card"><h2>⚙️ Marcas mínimas y máximas</h2><div class="info-text">La marca mínima da la nota mínima y la máxima, la nota máxima; entre las dos se reparte en línea recta. No son baremos oficiales: pon los de tu categoría.</div>' +
+    fila(campo('cN', 'Nº de sprints', c.n) + campo('cTLim', 'Media: hay que bajar de', c.tLim) + campo('cTTop', 'Media para la nota máxima', c.tTop, 'p. ej. 4,8') + campo('cTMax', 'Máximo por intento (opcional)', c.tMax)) +
+    fila(campo('cYMin', 'Yo-Yo mínimo', c.yMin, 'p. ej. 17.1') + campo('cYTop', 'Yo-Yo para la nota máxima', c.yTop)) +
+    fila(campo('cNMin', 'Nota con la marca mínima', c.notaMin) + campo('cNTop', 'Nota máxima', c.notaTop)) +
+    '<button type="button" class="btn-outline" id="cGuardar" style="width:100%;">GUARDAR MARCAS</button></div>')) return;
+  const $ = id => document.getElementById(id);
+  const tiempos = () => Array.from(app.querySelectorAll('.fSprint')).map(i => i.value);
+  const calcular = () => {
+    const t = tiempos().map(leerNumero), puestos = t.filter(x => x !== null);
+    const caja = $('fCalculo');
+    // con todos menos el último ya se sabe cuánto hay que correr en el último
+    if(c.tLim && c.n > 1 && puestos.length === c.n - 1 && t[c.n - 1] === null){
+      const falta = Math.round((c.n * c.tLim - puestos.reduce((a, b) => a + b, 0)) * 1000) / 1000;
+      caja.classList.remove('hidden');
+      caja.innerHTML = falta <= 0 ? 'Ya no se puede bajar la media de ' + fmt(c.tLim) + '.' : '<strong style="font-size:1.4rem;">Último: menos de ' + fmt(falta) + '</strong>' + (c.tMax && falta > c.tMax ? ' (y sin pasar de ' + fmt(c.tMax) + ')' : '');
+    }else caja.classList.add('hidden');
+    $('fResultado').innerHTML = resumenSesion({s: puestos, y: leerYoyo($('fYoyo').value) === null ? '' : $('fYoyo').value.trim()}, c);
+  };
+  app.querySelectorAll('.fSprint, #fYoyo').forEach(i => i.addEventListener('input', calcular));
+  $('fGuardar').addEventListener('click', () => {
+    const t = tiempos(), y = $('fYoyo').value.trim();
+    const mal = t.some(x => x.trim() && leerNumero(x) === null) || (y && leerYoyo(y) === null);
+    const err = mal ? 'Revisa los números (tiempos como 5,19; Yo-Yo como 18.6).' : (!y && !t.some(x => x.trim()) ? 'Pon al menos un tiempo o el Yo-Yo.' : '');
+    if(err){ $('fError').textContent = err; $('fError').classList.remove('hidden'); return; }
+    guardarSesion(Date.now().toString(36) + Math.random().toString(36).slice(2, 5), {f: $('fFecha').value, s: t.map(leerNumero).filter(x => x !== null), y: y.replace(',', '.'), fl: $('fFlato').checked, c: $('fComentario').value.trim()});
+    renderFisico();
+  });
+  $('cGuardar').addEventListener('click', () => {
+    guardarJSON('f11_fisico_cfg', {n: $('cN').value, tLim: $('cTLim').value, tTop: $('cTTop').value, tMax: $('cTMax').value, yMin: $('cYMin').value, yTop: $('cYTop').value, notaMin: $('cNMin').value, notaTop: $('cNTop').value});
+    renderFisico();
+  });
+  app.querySelectorAll('[data-borrar]').forEach(b => b.addEventListener('click', () => {
+    confirmarEnPantalla(b, '¿Borrar esta prueba?', 'SÍ, BORRAR', () => { guardarSesion(b.dataset.borrar, {borrado: true}); renderFisico(); });
+  }));
+}
+
+// --- Inglés: vocabulario ---
+const VOCABULARIO = [
+  ['fuera de juego','offside'],['falta','foul'],['falta grave','serious foul play'],['conducta violenta','violent conduct'],['conducta antideportiva','unsporting behaviour'],
+  ['amonestación','caution'],['expulsión','sending-off'],['tarjeta amarilla','yellow card'],['tiro libre directo','direct free kick'],['tiro libre indirecto','indirect free kick'],
+  ['penalti','penalty kick'],['saque de banda','throw-in'],['saque de meta','goal kick'],['saque de esquina','corner kick'],['saque de salida','kick-off'],['balón a tierra','dropped ball'],
+  ['tiempo añadido','additional time'],['prórroga','extra time'],['descanso','half-time interval'],['portero','goalkeeper'],['defensa','defender'],['delantero','forward'],['suplente','substitute'],
+  ['sustitución','substitution'],['capitán','captain'],['árbitro asistente','assistant referee'],['cuarto árbitro','fourth official'],['cuerpo técnico','technical staff'],['área técnica','technical area'],
+  ['área de penalti','penalty area'],['área de meta','goal area'],['línea de banda','touchline'],['línea de meta','goal line'],['poste','goalpost'],['travesaño','crossbar'],['banderín de esquina','corner flag'],
+  ['espinilleras','shinguards'],['botas','footwear'],['mano (infracción)','handball offence'],['zancadillear','to trip'],['agarrar','to hold'],['empujar','to push'],['escupir','to spit'],
+  ['simulación','simulation'],['ventaja','advantage'],['ataque prometedor','promising attack'],['ocasión manifiesta de gol','obvious goal-scoring opportunity'],['retrasar la reanudación','to delay the restart of play'],
+  ['protestar','to dissent'],['agente externo','outside agent'],['informe arbitral','referee report']
+];
+const INGLES_PREGUNTAS = 10;
+let _ingles = null;
+function renderIngles(){
+  _ingles = null;
+  if(!pintarSeccion('ingles',
+    '<div class="card"><h2>🇬🇧 Inglés: vocabulario arbitral</h2><div class="info-text">' + VOCABULARIO.length + ' términos. Cada test son ' + INGLES_PREGUNTAS + ' preguntas con tres opciones. No cuenta en tus estadísticas del teórico.</div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;"><button type="button" class="btn-primary" id="iEsEn" style="flex:1;">ESPAÑOL → INGLÉS</button><button type="button" class="btn-primary" id="iEnEs" style="flex:1;">INGLÉS → ESPAÑOL</button></div></div>' +
+    '<div class="card"><h2>Lista de términos</h2>' + VOCABULARIO.map(p => '<div class="stat-row"><span>' + p[0] + '</span><span><strong>' + p[1] + '</strong></span></div>').join('') + '</div>')) return;
+  document.getElementById('iEsEn').addEventListener('click', () => empezarIngles(0));
+  document.getElementById('iEnEs').addEventListener('click', () => empezarIngles(1));
+}
+function empezarIngles(desde){
+  const preguntas = shuffle(VOCABULARIO).slice(0, INGLES_PREGUNTAS).map(p => {
+    const buena = p[1 - desde];
+    return {texto: p[desde], buena: buena, opciones: shuffle([buena].concat(shuffle(VOCABULARIO.filter(x => x !== p)).slice(0, 2).map(x => x[1 - desde])))};
+  });
+  _ingles = {desde: desde, preguntas: preguntas, i: 0, aciertos: 0, falladas: [], elegida: null};
+  pintarPreguntaIngles();
+}
+function pintarPreguntaIngles(){
+  const e = _ingles, q = e.preguntas[e.i];
+  if(!q){
+    pintarSeccion('ingles', '<div class="card"><h2>Resultado: ' + e.aciertos + ' / ' + e.preguntas.length + '</h2>' +
+      (e.falladas.map(f => '<div class="stat-row"><span>' + f.texto + '</span><span><strong>' + f.buena + '</strong></span></div>').join('') || '<div class="info-text">Todas bien.</div>') +
+      '<button type="button" class="btn-primary" id="iOtra" style="width:100%;margin-top:12px;">OTRO TEST</button></div>');
+    document.getElementById('iOtra').addEventListener('click', () => empezarIngles(e.desde));
+    return;
+  }
+  const hecha = e.elegida !== null;
+  pintarSeccion('ingles', '<div class="card"><div class="q-header"><span class="badge">Pregunta ' + (e.i + 1) + ' / ' + e.preguntas.length + '</span></div><div class="enunciado">' + q.texto + '</div>' +
+    q.opciones.map((o, j) => '<button class="opcion' + (hecha && o === q.buena ? ' correcta' : (hecha && j === e.elegida ? ' incorrecta' : '')) + '" data-op="' + j + '"' + (hecha ? ' disabled' : '') + '><span class="letra">' + 'ABC'[j] + '</span>' + o + '</button>').join('') +
+    (hecha ? '<button type="button" class="btn-primary" id="iSig" style="width:100%;margin-top:10px;">SIGUIENTE ▶</button>' : '') + '</div>');
+  app.querySelectorAll('[data-op]').forEach(b => b.addEventListener('click', () => {
+    e.elegida = Number(b.dataset.op);
+    if(q.opciones[e.elegida] === q.buena) e.aciertos++; else e.falladas.push(q);
+    pintarPreguntaIngles();
+  }));
+  if(hecha) document.getElementById('iSig').addEventListener('click', () => { e.i++; e.elegida = null; pintarPreguntaIngles(); });
 }
 
 // ---------- PANTALLA DE HISTORIAL ----------
@@ -2365,7 +2580,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
 // mayúsculas de minúsculas) es la clave de la cuenta. Pega abajo la URL de tu base de datos, sin barra final.
 // Si se deja vacía, la app funciona igual pero sin cuentas.
 var SYNC_URL = 'https://f11-examen-default-rtdb.europe-west1.firebasedatabase.app';
-var SYNC_CLAVES = ['f11_historial_borrado', 'f11_historial', 'f11_falladas', 'f11_marcadas', 'f11_vistas', 'f11_progreso', 'f11_repaso', 'f11_reportes', 'f11_por_reportar'];
+var SYNC_CLAVES = ['f11_historial_borrado', 'f11_historial', 'f11_falladas', 'f11_marcadas', 'f11_vistas', 'f11_progreso', 'f11_repaso', 'f11_reportes', 'f11_por_reportar', 'f11_fisico', 'f11_fisico_cfg'];
 var sync = {sincronizando:false, pendiente:false, timer:null, estado:'inactivo', ultima:0, error:''};
 var panelUsuario = {modo:'login', u:'', error:'', ocupado:false};
 
@@ -2433,7 +2648,7 @@ function fusionarLista(k, lv, r, rt){
 
 // Repaso y reportes se guardan como objeto {id: {..., t}}: al fusionar gana, pregunta a pregunta, la entrada
 // con la fecha «t» más reciente.
-var CLAVES_MAPA = ['f11_repaso', 'f11_reportes'];
+var CLAVES_MAPA = ['f11_repaso', 'f11_reportes', 'f11_fisico'];
 function fusionarMapa(a, b){
   const esObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
   if(!esObj(a) && !esObj(b)) return null;
@@ -2582,6 +2797,7 @@ function cerrarSesion(){
   try{ localStorage.removeItem('f11_usuario'); }catch(e){}
   sync.estado = 'inactivo'; sync.ultima = 0; sync.error = '';
   pintarEstadoUsuario();
+  if(document.getElementById('selectorSeccion')) renderConfig();   // sin sesión no hay secciones en pruebas
 }
 
 // ----- interfaz -----
