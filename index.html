@@ -306,7 +306,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261205-204044';
+const APP_VERSION = '20261206-012444';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -1064,7 +1064,7 @@ function pintarPreguntaIngles(){
 
 // --- Acta ---
 // Supuestos inventados. Los apartados siguen el orden del acta; el modelo es orientativo y la corrección la marca el usuario.
-const APARTADOS_ACTA = [['datos','Portada: horas y resultado'],['cambios','Sustituciones y goles'],['1A','1.A Jugadores · amonestaciones'],['1B','1.B Jugadores · expulsiones'],['1C','1.C Jugadores · otras incidencias'],
+const APARTADOS_ACTA = [['v','Redacción de las 5 jugadas'],['datos','Portada: horas y resultado'],['cambios','Sustituciones y goles'],['1A','1.A Jugadores · amonestaciones'],['1B','1.B Jugadores · expulsiones'],['1C','1.C Jugadores · otras incidencias'],
   ['2A','2.A Técnicos y dirigentes · amonestaciones'],['2B','2.B Técnicos y dirigentes · expulsiones'],['2C','2.C Técnicos y dirigentes · otras incidencias'],['3','3. Público'],['4','4. Deficiencias'],['5','5. Otras observaciones']];
 const SUPUESTOS_ACTA = [
  {id:'a1', titulo:'Retraso, tarjetas habituales y ocasión de gol', local:'CD Ribera', visitante:'UD Molinos', hora:'17:00',
@@ -1108,6 +1108,27 @@ const SUPUESTOS_ACTA = [
      'En el minuto 58, el jugador nº 3 del Racing Encinar se lesionó en un choque con un contrario y fue evacuado en ambulancia. El juego estuvo detenido 11 minutos.'],
    '2B':['El delegado del CD Salinas fue expulsado en el minuto 70 por entrar en el terreno de juego sin permiso para recriminar una decisión arbitral, en los siguientes términos: «Estás robando».']}}
 ];
+// Jugadas descritas por escrito (en el examen son vídeos): cinco al azar en cada acta. [hecho, redacción modelo]
+const ACTA_MINUTOS = 50;
+const JUGADAS_ACTA = [
+  ['Min. 14: el nº 5 local entra por detrás, con fuerza excesiva, al tobillo de un rival en la disputa del balón.', 'El jugador nº 5 del {L} fue expulsado en el minuto 14 por realizar una entrada con fuerza excesiva a un contrario en la disputa del balón, poniendo en peligro su integridad física.'],
+  ['Min. 22: el nº 8 visitante agarra de la camiseta a un rival y corta un ataque prometedor.', 'El jugador nº 8 del {V} fue amonestado en el minuto 22 por agarrar a un contrario, cortando así un ataque prometedor.'],
+  ['Min. 27: el nº 3 local toca voluntariamente el balón con la mano y corta un ataque prometedor.', 'El jugador nº 3 del {L} fue amonestado en el minuto 27 por jugar el balón con la mano de forma voluntaria, cortando así un ataque prometedor.'],
+  ['Min. 33: el portero visitante, nº 1, sale de su área y derriba a un delantero que se quedaba solo ante la portería vacía.', 'El jugador nº 1 del {V} fue expulsado en el minuto 33 por derribar a un contrario fuera de su área, evitando así una ocasión manifiesta de gol.'],
+  ['Min. 41: el nº 6 local derriba en su área a un delantero intentando jugar el balón y evita una ocasión manifiesta de gol. Pitas penalti.', 'El jugador nº 6 del {L} fue amonestado en el minuto 41 por derribar a un contrario intentando jugar el balón, evitando una ocasión manifiesta de gol, acción sancionada con penalti.'],
+  ['Min. 48: el nº 4 visitante empuja con las dos manos, en su área, a un delantero que iba a rematar solo. Pitas penalti.', 'El jugador nº 4 del {V} fue expulsado en el minuto 48 por empujar a un contrario dentro de su área, evitando así una ocasión manifiesta de gol.'],
+  ['Min. 52: el nº 10 local se deja caer en el área fingiendo una falta que no existe.', 'El jugador nº 10 del {L} fue amonestado en el minuto 52 por simular haber sido objeto de una infracción.'],
+  ['Min. 57: el nº 11 visitante celebra un gol cubriéndose la cabeza con la camiseta.', 'El jugador nº 11 del {V} fue amonestado en el minuto 57 por cubrirse la cabeza con la camiseta en la celebración de un gol.'],
+  ['Min. 61: el nº 2 local escupe a un contrario.', 'El jugador nº 2 del {L} fue expulsado en el minuto 61 por escupir a un contrario.'],
+  ['Min. 68: el nº 9 visitante entra de forma temeraria a un rival en la disputa del balón.', 'El jugador nº 9 del {V} fue amonestado en el minuto 68 por realizar una entrada de forma temeraria a un contrario en la disputa del balón.'],
+  ['Min. 74: el nº 7 local protesta una decisión con gestos ostensibles.', 'El jugador nº 7 del {L} fue amonestado en el minuto 74 por protestar de forma ostensible una decisión arbitral.'],
+  ['Min. 83: el nº 5 visitante da un puñetazo a un rival lejos del balón.', 'El jugador nº 5 del {V} fue expulsado en el minuto 83 por golpear con el puño a un contrario, sin estar el balón en disputa.']
+];
+function jugadasDeActa(b){
+  if(!Array.isArray(b.jugadas) || b.jugadas.length !== 5 || b.jugadas.some(i => !JUGADAS_ACTA[i]))
+    b.jugadas = shuffle(JUGADAS_ACTA.map((_, i) => i)).slice(0, 5).sort((x, y) => x - y);
+  return b.jugadas.map(i => JUGADAS_ACTA[i]);
+}
 let _acta = null;
 function resultadosMapa(clave){
   const m = leerJSON(clave, {}) || {};
@@ -1120,7 +1141,7 @@ function renderActa(){
   _acta = null;
   const hechos = resultadosMapa('f11_acta');
   const hist = hechos.slice(0, 15).map(r => '<div class="stat-row"><span>' + fechaCorta(r.t) + ' · ' + escHtml(String((SUPUESTOS_ACTA.find(x => x.id === r.s) || {}).titulo || '')) + '</span><span><strong>' + numeroSeguro(r.n) + '/' + numeroSeguro(r.total) + '</strong> · ' + numeroSeguro(r.min) + ' min</span></div>').join('') || '<div class="info-text">Todavía no has hecho ningún acta.</div>';
-  if(!pintarSeccion('<div class="card"><h2>📝 Redacción de acta</h2><div class="info-text">Supuestos inventados, con los apartados del acta. Escribes, ves el modelo al lado y marcas lo que pusiste bien. En el examen tienes 50 minutos.</div>' +
+  if(!pintarSeccion('<div class="card"><h2>📝 Redacción de acta</h2><div class="info-text">Supuestos inventados, con los apartados del acta y cinco jugadas para redactar (en el examen son vídeos). Tienes ' + ACTA_MINUTOS + ' minutos. Al terminar ves el modelo y marcas lo que pusiste bien.</div>' +
     SUPUESTOS_ACTA.map(s => '<button type="button" class="btn-outline" data-sup="' + s.id + '" style="display:block;width:100%;margin-top:10px;">' + s.titulo + '</button>').join('') + '</div>' +
     '<div class="card"><h2>Tus actas</h2>' + hist + '</div>')) return;
   app.querySelectorAll('[data-sup]').forEach(b => b.addEventListener('click', () => escribirActa(b.dataset.sup)));
@@ -1132,21 +1153,38 @@ function enunciadoActa(s){
 function escribirActa(id){
   const s = SUPUESTOS_ACTA.find(x => x.id === id); if(!s) return;
   const b = leerBorradorActa(id);
+  // si el tiempo ya se había agotado en otro momento, se vuelve a contar desde cero con lo escrito
+  if(Date.now() - numeroSeguro(b.inicio) >= ACTA_MINUTOS * 60000) b.inicio = Date.now();
+  const jugadas = jugadasDeActa(b);
   _acta = {s: s, b: b};
   const guardar = () => { const m = leerJSON('f11_acta_borrador', {}) || {}; m[id] = b; try{ localStorage.setItem('f11_acta_borrador', JSON.stringify(m)); }catch(e){} };
   guardar();
-  if(!pintarSeccion('<div class="card"><h2>' + s.titulo + '</h2>' + enunciadoActa(s) +
-    APARTADOS_ACTA.map(([k, t]) => '<label for="ac_' + k + '">' + t + '</label><textarea id="ac_' + k + '" data-ap="' + k + '" rows="3" spellcheck="false" style="width:100%;box-sizing:border-box;">' + escHtml(String(b.textos[k] || '')) + '</textarea>').join('') +
+  const area = (k, t, filas) => '<label for="ac_' + k + '">' + t + '</label><textarea id="ac_' + k + '" data-ap="' + k + '" rows="' + filas + '" spellcheck="false" style="width:100%;box-sizing:border-box;">' + escHtml(String(b.textos[k] || '')) + '</textarea>';
+  if(!pintarSeccion('<div id="acReloj" style="position:sticky;top:0;z-index:5;background:var(--primary);color:#fff;border-radius:8px;padding:6px 10px;margin-bottom:8px;text-align:center;font-weight:700;"></div>' +
+    '<div class="card"><h2>' + s.titulo + '</h2>' + enunciadoActa(s) +
+    APARTADOS_ACTA.filter(a => a[0] !== 'v').map(([k, t]) => area(k, t, 3)).join('') +
+    '<h3>Jugadas</h3><div class="explicacion-box"><ol style="margin:0;padding-left:18px;">' + jugadas.map(j => '<li>' + j[0] + '</li>').join('') + '</ol></div>' + area('v', 'Redacción de las 5 jugadas', 10) +
     '<button type="button" class="btn-primary" id="acCorregir" style="width:100%;margin-top:12px;">CORREGIR</button></div>')) return;
   app.querySelectorAll('[data-ap]').forEach(a => a.addEventListener('input', () => { b.textos[a.dataset.ap] = a.value; guardar(); }));
   document.getElementById('acCorregir').addEventListener('click', () => corregirActa());
+  const reloj = document.getElementById('acReloj');
+  const tic = () => {
+    if(document.getElementById('acReloj') !== reloj) return false;
+    const quedan = Math.max(0, Math.ceil((numeroSeguro(b.inicio) + ACTA_MINUTOS * 60000 - Date.now()) / 1000));
+    reloj.textContent = quedan ? '⏱ ' + Math.floor(quedan / 60) + ':' + String(quedan % 60).padStart(2, '0') : '⏱ Tiempo agotado: pulsa Corregir';
+    if(!quedan) app.querySelectorAll('[data-ap]').forEach(a => a.readOnly = true);
+    return quedan > 0;
+  };
+  tic();
+  const intervalo = setInterval(() => { if(!tic()) clearInterval(intervalo); }, 1000);
 }
 function corregirActa(){
   const {s, b} = _acta;
-  const minutos = Math.max(1, Math.round((Date.now() - numeroSeguro(b.inicio)) / 60000));
+  const minutos = Math.min(ACTA_MINUTOS, Math.max(1, Math.round((Date.now() - numeroSeguro(b.inicio)) / 60000)));
+  const modelo = Object.assign({}, s.modelo, {v: jugadasDeActa(b).map(j => j[1].replace('{L}', s.local).replace('{V}', s.visitante))});
   if(!pintarSeccion('<div class="card"><h2>Corrección · ' + s.titulo + '</h2><div class="info-text">Marca cada frase del modelo que tengas bien: quién, dorsal, equipo, minuto, motivo y en su apartado. Las tildes también cuentan.</div>' + enunciadoActa(s) +
     APARTADOS_ACTA.map(([k, t]) => {
-      const tuyo = String(b.textos[k] || '').trim(), mod = s.modelo[k] || [];
+      const tuyo = String(b.textos[k] || '').trim(), mod = modelo[k] || [];
       if(!tuyo && !mod.length) return '';
       return '<div class="review-item"><div class="tag">' + t + '</div><div class="info-text">Lo tuyo:</div><div style="white-space:pre-wrap;">' + (escHtml(tuyo) || '<em>en blanco</em>') + '</div>' +
         (mod.length ? '<div class="info-text" style="margin-top:8px;">Modelo:</div>' + mod.map(f => '<label class="nivel-opt"><input type="checkbox" class="acBien"><span>' + f + '</span></label>').join('')
@@ -3026,6 +3064,8 @@ function renderResultados(){
   });
 
   const pct = ((aciertos/total)*100).toFixed(1);
+  const notaAscenso = enPruebas() && state.config && state.config.modoExamen && !state.config.esRepaso
+    ? '<div class="stat-row" id="notaAscenso" style="margin-top:10px;"><span>Nota como en el ascenso' + (total === 40 ? '' : ' (proporcional)') + '</span><span><strong>' + (aciertos / total * 25).toFixed(3).replace('.', ',') + ' de 25</strong></span></div>' : '';
 
   const reviewHtml = state.examen.map((q,i)=>{
     const resp = state.respuestas[i];
@@ -3068,6 +3108,7 @@ function renderResultados(){
         <div><div class="num" style="color:var(--red);">${errores}</div>Errores</div>
         <div><div class="num" style="color:var(--amber);">${sinResponder}</div>Sin responder</div>
       </div>
+      ${notaAscenso}
     </div>
 
     <div class="card">
