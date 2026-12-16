@@ -306,7 +306,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261212-022158';
+const APP_VERSION = '20261216-120000';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -1106,7 +1106,65 @@ const SUPUESTOS_ACTA = [
    '1B':['El jugador nº 6 del CD Salinas fue expulsado en el minuto 44 por ser amonestado por segunda vez, al no respetar la distancia reglamentaria en un tiro libre, después de haberlo sido en el minuto 31 por una entrada temeraria.'],
    '1C':['En el descanso, el jugador nº 6 del CD Salinas, previamente expulsado, se dirigió a mí en los siguientes términos: «Eres un sinvergüenza». Fue retirado por miembros de su cuerpo técnico.',
      'En el minuto 58, el jugador nº 3 del Racing Encinar se lesionó en un choque con un contrario y fue evacuado en ambulancia. El juego estuvo detenido 11 minutos.'],
-   '2B':['El delegado del CD Salinas fue expulsado en el minuto 70 por entrar en el terreno de juego sin permiso para recriminar una decisión arbitral, en los siguientes términos: «Estás robando».']}}
+   '2B':['El delegado del CD Salinas fue expulsado en el minuto 70 por entrar en el terreno de juego sin permiso para recriminar una decisión arbitral, en los siguientes términos: «Estás robando».']}},
+ {id:'a4', titulo:'Retraso por público, doble amarilla e insulto', local:'CD Olivares', visitante:'UD Sotillo', hora:'17:00',
+  hechos:['Antes del inicio, aficionados del sector local, identificados por las bufandas del club, lanzan bengalas y botes de humo al terreno de juego, sin alcanzar a nadie. Lo comunicas a las fuerzas de seguridad, que desalojan el sector y retiran los objetos. El partido empieza a las 17:12.',
+   'Min. 14: gol del nº 9 visitante.','Min. 21: el nº 4 local contraviene la Regla 15 y le muestras tarjeta amarilla.',
+   'Min. 33: el nº 8 visitante hace una entrada de forma temeraria sobre un rival y le muestras amarilla.','Min. 38: gol del nº 7 local. Descanso 1-1. La segunda parte empieza a las 18:12.',
+   'Min. 46: en el local entra el nº 15 por el nº 5.',
+   'Min. 52: el nº 6 local, tras una discusión, se encara con un contrario, lo insulta y lo amenaza, y le empuja con las dos manos en el pecho sin estar el balón en disputa. Lo expulsas.',
+   'Min. 60: el nº 3 visitante se dirige a ti, sin tocarte, con las palabras «Eres un vendido y un inútil». Lo expulsas.',
+   'Min. 67: el nº 8 visitante, ya amonestado, protesta de forma airada una falta señalada, gesticulando de forma ostensible. Le muestras la segunda amarilla.',
+   'Min. 78: gol del nº 11 local. Final 2-1.'],
+  modelo:{datos:['Hora fijada 17:00; comienzo 17:12. Segunda parte 18:12.','Descanso: CD Olivares 1, UD Sotillo 1. Final: 2-1.'],
+   cambios:['CD Olivares: el jugador nº 15 sustituye al nº 5 en el minuto 46.','Goles: nº 9 de la UD Sotillo (min. 14); nº 7 (min. 38) y nº 11 (min. 78) del CD Olivares.'],
+   '1A':['El jugador nº 4, D. xxx, del CD Olivares fue amonestado en el minuto 21 por no respetar la distancia reglamentaria en el saque de banda.',
+     'El jugador nº 8, D. xxx, de la UD Sotillo fue amonestado en el minuto 33 por realizar una entrada de forma temeraria a un contrario.'],
+   '1B':['El jugador nº 6, D. xxx, del CD Olivares fue expulsado en el minuto 52 por encararse con un contrario y empujarle con ambas manos en el pecho, sin estar el balón en disputa (conducta violenta).',
+     'El jugador nº 3, D. xxx, de la UD Sotillo fue expulsado en el minuto 60 por dirigirse a mí en términos ofensivos: «Eres un vendido y un inútil».',
+     'El jugador nº 8, D. xxx, de la UD Sotillo fue expulsado en el minuto 67 por ser amonestado por segunda vez, por protestar de forma airada las decisiones arbitrales, después de haberlo sido en el minuto 33 por realizar una entrada de forma temeraria.'],
+   '3':['Antes del inicio, aficionados del sector local, identificados por las bufandas del club, lanzaron bengalas y botes de humo al terreno de juego, sin alcanzar a nadie. Lo comuniqué a las fuerzas de seguridad, que desalojaron el sector y retiraron los objetos. El inicio se retrasó 12 minutos.'],
+   '5':['El partido, fijado a las 17:00, comenzó a las 17:12 (12 minutos de retraso) debido a lo expresado en el punto 3, Público.']},
+  trampas:['«Contraviene la Regla 15» es no respetar la distancia en el saque de banda, no retrasar el juego.','Encararse e insultar con un empujón sin balón es conducta violenta; el insulto sin contacto al árbitro es lenguaje ofensivo.','El retraso va en Público y también en Otras observaciones («debido a lo expresado en el punto 3»).','En la doble amarilla se citan los dos motivos y los dos minutos.']},
+ {id:'a5', titulo:'Ambulancia, finta ilegal y portero expulsado', local:'CD Arroyal', visitante:'UD Navalcarro', hora:'11:30',
+  hechos:['A las 11:15 el delegado de campo te informa de que la ambulancia aún no ha llegado. Esperas; llega a las 11:40 y el partido empieza a las 11:42. La segunda parte empieza a las 12:42.',
+   'Min. 9: penalti a favor del local. El nº 10 local contraviene la Regla 14 al hacer una finta tras terminar la carrera de aproximación. Concedes libre indirecto al visitante y le muestras amarilla.',
+   'Min. 25: el entrenador visitante sale de su área técnica y protesta de forma airada una decisión, con los brazos en alto. Lo amonestas.',
+   'Min. 30: en un saque de esquina local, el nº 5 visitante contraviene la Regla 17 y le muestras amarilla.','Min. 39: gol del nº 7 visitante. Descanso 0-1.',
+   'Min. 58: el portero local, nº 1, sale de su área y derriba a un delantero que se quedaba solo ante la portería vacía. Lo expulsas. Entra el portero suplente nº 13 por el nº 9.',
+   'Min. 70: un aficionado de la grada local grita repetidamente «Árbitro, ladrón» y otros lo corean. El delegado de campo lo identifica y lo saca de la grada. El juego no se detiene.',
+   'Min. 74: el nº 8 visitante dice a un rival, sin encararse ni tocarlo, «Eres un mierda». Lo expulsas.','Min. 85: gol del nº 14 local. Final 1-1.',
+   'Antes del partido compruebas que el banquillo visitante no tiene techo ni asientos.'],
+  modelo:{datos:['Hora fijada 11:30; comienzo 11:42. Segunda parte 12:42.','Descanso: CD Arroyal 0, UD Navalcarro 1. Final: 1-1.'],
+   cambios:['CD Arroyal: el jugador nº 13 sustituye al nº 9 en el minuto 58.','Goles: nº 7 de la UD Navalcarro (min. 39); nº 14 del CD Arroyal (min. 85).'],
+   '1A':['El jugador nº 10, D. xxx, del CD Arroyal fue amonestado en el minuto 9 por realizar una finta antirreglamentaria en la ejecución de un penalti, una vez terminada la carrera de aproximación.',
+     'El jugador nº 5, D. xxx, de la UD Navalcarro fue amonestado en el minuto 30 por no respetar la distancia reglamentaria en el saque de esquina.'],
+   '1B':['El jugador nº 1, D. xxx, del CD Arroyal fue expulsado en el minuto 58 por derribar a un contrario fuera de su área, evitando así una ocasión manifiesta de gol.',
+     'El jugador nº 8, D. xxx, de la UD Navalcarro fue expulsado en el minuto 74 por dirigirse a un contrario en términos ofensivos: «Eres un mierda».'],
+   '2A':['El entrenador, D. xxx, de la UD Navalcarro fue amonestado en el minuto 25 por salir de su área técnica y protestar de forma airada una decisión arbitral.'],
+   '3':['En el minuto 70, un aficionado de la grada local gritó repetidamente «Árbitro, ladrón», siendo coreado por otros. El delegado de campo lo identificó y lo retiró de la grada. El juego no se detuvo.'],
+   '4':['A la hora fijada no había ambulancia en las instalaciones; llegó a las 11:40.','El banquillo visitante no tenía techo ni asientos.'],
+   '5':['El partido, fijado a las 11:30, comenzó a las 11:42 (12 minutos de retraso) debido a lo expresado en el punto 4, por no estar presente la ambulancia, lo que me comunicó el delegado de campo a las 11:15.']},
+  trampas:['«Contraviene la Regla 14» en el lanzador es la finta tras la carrera de aproximación.','«Contraviene la Regla 17» es no respetar la distancia en el saque de esquina.','El insulto sin contacto a un rival es lenguaje ofensivo (expulsión), no conducta violenta.','El retraso por la ambulancia va en Deficiencias y en Otras observaciones.']},
+ {id:'a6', titulo:'Racismo comunicado, doble amarilla, espontáneo y lesión', local:'UD Cerro Alto', visitante:'CF Almendral', hora:'18:00',
+  hechos:['Comienzo a las 18:00. La segunda parte empieza a las 19:03.','Min. 6: el nº 2 visitante contraviene la Regla 13 en una falta y le muestras amarilla.',
+   'Min. 18: el nº 10 local agarra ostensiblemente a un contrario y corta un ataque prometedor. Le muestras amarilla.',
+   'Min. 27: el nº 5 visitante te dice que el nº 4 local lo ha llamado «mono». Ni tú ni los asistentes lo oísteis. Detienes el juego, hablas con los capitanes y avisas a los delegados; el juego se reanuda en el minuto 29. No hay sanción.',
+   'Min. 35: gol del nº 9 local. Descanso 1-0.','Min. 55: el nº 10 local, ya amonestado, aleja el balón para que un rival no saque rápido. Le muestras la segunda amarilla.',
+   'Min. 62: una persona ajena al partido salta al campo con una bandera para acercarse a un jugador. La retiran las fuerzas de seguridad. El juego está detenido 2 minutos y se reanuda con balón a tierra.',
+   'Min. 70: el nº 8 local se lesiona en un choque fortuito y es evacuado en ambulancia. El juego está parado 9 minutos. Entra el nº 16 por él.',
+   'Min. 79: gol del nº 11 visitante, que lo celebra quitándose la camiseta. Lo amonestas.','Min. 88: el entrenador local se dirige a ti con las palabras «Estás comprado». Lo expulsas. Final 1-1.'],
+  modelo:{datos:['Hora fijada 18:00; comienzo 18:00. Segunda parte 19:03.','Descanso: UD Cerro Alto 1, CF Almendral 0. Final: 1-1.'],
+   cambios:['UD Cerro Alto: el jugador nº 16 sustituye al nº 8 en el minuto 70.','Goles: nº 9 de la UD Cerro Alto (min. 35); nº 11 del CF Almendral (min. 79).'],
+   '1A':['El jugador nº 2, D. xxx, del CF Almendral fue amonestado en el minuto 6 por no respetar la distancia reglamentaria en un tiro libre.',
+     'El jugador nº 10, D. xxx, de la UD Cerro Alto fue amonestado en el minuto 18 por agarrar a un contrario de forma ostensible, cortando así un ataque prometedor.',
+     'El jugador nº 11, D. xxx, del CF Almendral fue amonestado en el minuto 79 por quitarse la camiseta en la celebración de un gol.'],
+   '1B':['El jugador nº 10, D. xxx, de la UD Cerro Alto fue expulsado en el minuto 55 por ser amonestado por segunda vez, por retrasar la reanudación del juego alejando el balón, después de haberlo sido en el minuto 18 por agarrar a un contrario de forma ostensible.'],
+   '1C':['En el minuto 27, el jugador nº 5, D. xxx, del CF Almendral me manifestó que el jugador nº 4, D. xxx, de la UD Cerro Alto se había dirigido a él en los siguientes términos: «mono». Ningún miembro del equipo arbitral oyó dichas palabras. Detuve el juego, hablé con los capitanes y avisé a los delegados. El juego se reanudó en el minuto 29.',
+     'En el minuto 70, el jugador nº 8, D. xxx, de la UD Cerro Alto se lesionó en un choque fortuito y fue evacuado en ambulancia. El juego estuvo detenido 9 minutos.'],
+   '2B':['El entrenador, D. xxx, de la UD Cerro Alto fue expulsado en el minuto 88 por dirigirse a mí en términos ofensivos: «Estás comprado».'],
+   '3':['En el minuto 62, una persona ajena al partido saltó al terreno de juego con una bandera para acercarse a un jugador. Fue retirada por las fuerzas de seguridad. El juego estuvo detenido 2 minutos y se reanudó con balón a tierra.']},
+  trampas:['«Contraviene la Regla 13» es no respetar la distancia en un tiro libre.','El racismo que comunica un jugador y no oye el árbitro va en 1.C, con «me manifestó» y sin sanción.','La segunda amarilla se redacta con los dos motivos y los dos minutos, y la primera también va en 1.A.']}
 ];
 // Jugadas descritas por escrito (en el examen son vídeos): cinco al azar en cada acta. [hecho, redacción modelo]
 const ACTA_MINUTOS = 50;
@@ -1122,7 +1180,21 @@ const JUGADAS_ACTA = [
   ['Min. 61: el nº 2 local escupe a un contrario.', 'El jugador nº 2 del {L} fue expulsado en el minuto 61 por escupir a un contrario.'],
   ['Min. 68: el nº 9 visitante entra de forma temeraria a un rival en la disputa del balón.', 'El jugador nº 9 del {V} fue amonestado en el minuto 68 por realizar una entrada de forma temeraria a un contrario en la disputa del balón.'],
   ['Min. 74: el nº 7 local protesta una decisión con gestos ostensibles.', 'El jugador nº 7 del {L} fue amonestado en el minuto 74 por protestar de forma ostensible una decisión arbitral.'],
-  ['Min. 83: el nº 5 visitante da un puñetazo a un rival lejos del balón.', 'El jugador nº 5 del {V} fue expulsado en el minuto 83 por golpear con el puño a un contrario, sin estar el balón en disputa.']
+  ['Min. 83: el nº 5 visitante da un puñetazo a un rival lejos del balón.', 'El jugador nº 5 del {V} fue expulsado en el minuto 83 por golpear con el puño a un contrario, sin estar el balón en disputa.'],
+  ['Min. 7: el nº 4 local, tras una falta, coge el balón y lo aleja varios metros para que no se saque rápido.', 'El jugador nº 4, D. xxx, del {L} fue amonestado en el minuto 7 por retrasar la reanudación del juego, alejando el balón.'],
+  ['Min. 11: el nº 9 visitante protesta de forma airada un fuera de juego, con los brazos en alto, encarándose con el asistente.', 'El jugador nº 9, D. xxx, del {V} fue amonestado en el minuto 11 por protestar de forma airada las decisiones arbitrales.'],
+  ['Min. 16: el nº 3 local sale del terreno por la banda sin tu permiso y vuelve a entrar con el juego en marcha.', 'El jugador nº 3, D. xxx, del {L} fue amonestado en el minuto 16 por abandonar deliberadamente el terreno de juego sin permiso del árbitro.'],
+  ['Min. 19: en un saque de banda del local, el nº 6 visitante se queda a un metro del lanzador y no se retira.', 'El jugador nº 6, D. xxx, del {V} fue amonestado en el minuto 19 por no respetar la distancia reglamentaria en el saque de banda.'],
+  ['Min. 24: el nº 8 local entra con los pies por delante, sin medir el riesgo, a un rival en la disputa del balón. No toca el balón.', 'El jugador nº 8, D. xxx, del {L} fue amonestado en el minuto 24 por realizar una entrada de forma temeraria a un contrario en la disputa del balón.'],
+  ['Min. 28: el nº 5 visitante derriba a un rival que salía al contraataque, fuera del área, con varios compañeros por detrás.', 'El jugador nº 5, D. xxx, del {V} fue amonestado en el minuto 28 por derribar a un contrario en la disputa del balón, cortando así un ataque prometedor.'],
+  ['Min. 43: el nº 7 local se deja caer en el área sin que haya contacto, pidiendo penalti.', 'El jugador nº 7, D. xxx, del {L} fue amonestado en el minuto 43 por simular haber sido objeto de una infracción dentro del área penal.'],
+  ['Min. 54: el nº 4 local derriba en su área a un delantero que iba a rematar solo, intentando jugar el balón con la pierna. Pitas penalti.', 'El jugador nº 4, D. xxx, del {L} fue amonestado en el minuto 54 por derribar a un contrario intentando jugar el balón, evitando una ocasión manifiesta de gol, acción sancionada con penalti.'],
+  ['Min. 59: el nº 6 visitante derriba fuera del área, sin opción de jugar el balón, a un delantero que se quedaba solo ante el portero.', 'El jugador nº 6, D. xxx, del {V} fue expulsado en el minuto 59 por derribar a un contrario, evitando así una ocasión manifiesta de gol.'],
+  ['Min. 63: el portero local, nº 1, sale de su área y para con la mano un balón que iba a portería vacía.', 'El jugador nº 1, D. xxx, del {L} fue expulsado en el minuto 63 por jugar el balón con la mano fuera de su área, evitando así un gol.'],
+  ['Min. 66: el nº 5 visitante entra con los tacos al tobillo de un rival, con fuerza excesiva, en la disputa del balón.', 'El jugador nº 5, D. xxx, del {V} fue expulsado en el minuto 66 por golpear con los tacos en el tobillo a un contrario en la disputa del balón, con fuerza excesiva y poniendo en peligro su integridad física.'],
+  ['Min. 72: el nº 9 local da un codazo en la cara a un rival, lejos del balón.', 'El jugador nº 9, D. xxx, del {L} fue expulsado en el minuto 72 por golpear con el codo a un contrario, sin estar el balón en disputa.'],
+  ['Min. 84: el nº 8 local te dice «Eres un sinvergüenza y un ladrón» tras una decisión.', 'El jugador nº 8, D. xxx, del {L} fue expulsado en el minuto 84 por dirigirse a mí en términos ofensivos: «Eres un sinvergüenza y un ladrón».'],
+  ['Min. 90: el nº 7 visitante, amonestado en el minuto 40 por una entrada temeraria, hace otra entrada temeraria.', 'El jugador nº 7, D. xxx, del {V} fue expulsado en el minuto 90 por ser amonestado por segunda vez, por realizar una entrada de forma temeraria, después de haberlo sido en el minuto 40 por realizar una entrada de forma temeraria.']
 ];
 function jugadasDeActa(b){
   if(!Array.isArray(b.jugadas) || b.jugadas.length !== 5 || b.jugadas.some(i => !JUGADAS_ACTA[i]))
@@ -1130,6 +1202,18 @@ function jugadasDeActa(b){
   return b.jugadas.map(i => JUGADAS_ACTA[i]);
 }
 let _acta = null;
+// Todas las frases llevan «D. xxx» tras el dorsal, como pide la planilla.
+const conDon = f => f.replace(/^(El (?:jugador|portero) nº \d+)(?!, D\.)( del| de la)/, '$1, D. xxx,$2').replace(/^(El (?:entrenador|delegado))( del| de la)/, '$1, D. xxx,$2');
+// Puntos de la planilla oficial: vídeos 0,4; cada tarjeta, público y otras observaciones 0,25. El resto no puntúa.
+const PUNTOS_ACTA = {v: 0.4, '1A': 0.25, '1B': 0.25, '2A': 0.25, '2B': 0.25, '3': 0.25, '5': 0.25};
+const CLAVES_ACTA = ['Cada incidencia es todo o nada: dorsal, D. xxx, equipo, minuto y el motivo exacto con la fórmula de la Regla 12.',
+  '«Poner en peligro la integridad física» o «fuerza excesiva» siempre es expulsión. «Temeraria» es amonestación.',
+  '«Contraviene la Regla 13 / 15 / 17»: no respetar la distancia en el tiro libre / saque de banda / saque de esquina. Regla 14: finta tras la carrera en el penalti.',
+  'Encararse y agredir (empujón, cabezazo…) es conducta violenta; insultar sin contacto es lenguaje ofensivo. Copia el insulto literal entre «».',
+  'Un retraso va en su apartado (Público o Deficiencias) y además en Otras observaciones: «debido a lo expresado en el punto 3».',
+  'Doble amarilla: la primera va en 1.A y la expulsión en 1.B con los dos motivos y los dos minutos.',
+  'Lo que pasa después de una expulsión (insultos al salir, en el descanso) va aparte, en 1.C o 2.C.',
+  'No inventes hechos ni cambies el motivo del enunciado, y no dejes ningún vídeo sin redactar.'];
 function resultadosMapa(clave){
   const m = leerJSON(clave, {}) || {};
   return Object.keys(m).filter(id => /^[a-z0-9]+$/i.test(id) && m[id] && !m[id].borrado).map(id => Object.assign({}, m[id], {id: id})).sort((a, b) => numeroSeguro(b.t) - numeroSeguro(a.t));
@@ -1140,9 +1224,10 @@ function fechaCorta(t){ return new Date(numeroSeguro(t)).toLocaleDateString('es-
 function renderActa(){
   _acta = null;
   const hechos = resultadosMapa('f11_acta');
-  const hist = hechos.slice(0, 15).map(r => '<div class="stat-row"><span>' + fechaCorta(r.t) + ' · ' + escHtml(String((SUPUESTOS_ACTA.find(x => x.id === r.s) || {}).titulo || '')) + '</span><span><strong>' + numeroSeguro(r.n) + '/' + numeroSeguro(r.total) + '</strong> · ' + numeroSeguro(r.min) + ' min</span></div>').join('') || '<div class="info-text">Todavía no has hecho ningún acta.</div>';
+  const hist = hechos.slice(0, 15).map(r => '<div class="stat-row"><span>' + fechaCorta(r.t) + ' · ' + escHtml(String((SUPUESTOS_ACTA.find(x => x.id === r.s) || {}).titulo || '')) + '</span><span><strong>' + numeroSeguro(r.n) + '/' + numeroSeguro(r.total) + '</strong>' + (r.p !== undefined ? ' · ' + fmt(numeroSeguro(r.p), 2) + '/' + fmt(numeroSeguro(r.pmax), 2) + ' pts' : '') + ' · ' + numeroSeguro(r.min) + ' min</span></div>').join('') || '<div class="info-text">Todavía no has hecho ningún acta.</div>';
   if(!pintarSeccion('<div class="card"><h2>📝 Redacción de acta</h2><div class="info-text">Supuestos inventados, con los apartados del acta y cinco jugadas para redactar (en el examen son vídeos). Tienes ' + ACTA_MINUTOS + ' minutos. Al terminar ves el modelo y marcas lo que pusiste bien.</div>' +
     SUPUESTOS_ACTA.map(s => '<button type="button" class="btn-outline" data-sup="' + s.id + '" style="display:block;width:100%;margin-top:10px;">' + s.titulo + '</button>').join('') + '</div>' +
+    '<div class="card"><details><summary><strong>Lo que más puntos quita</strong></summary><ul style="padding-left:18px;">' + CLAVES_ACTA.map(c => '<li>' + c + '</li>').join('') + '</ul></details></div>' +
     '<div class="card"><h2>Tus actas</h2>' + hist + '</div>')) return;
   app.querySelectorAll('[data-sup]').forEach(b => b.addEventListener('click', () => escribirActa(b.dataset.sup)));
 }
@@ -1171,6 +1256,7 @@ function escribirActa(id){
   const tic = () => {
     if(document.getElementById('acReloj') !== reloj) return false;
     const quedan = Math.max(0, Math.ceil((numeroSeguro(b.inicio) + ACTA_MINUTOS * 60000 - Date.now()) / 1000));
+    reloj.style.background = quedan && quedan <= 600 ? '#c62828' : 'var(--primary)';
     reloj.textContent = quedan ? '⏱ ' + Math.floor(quedan / 60) + ':' + String(quedan % 60).padStart(2, '0') : '⏱ Tiempo agotado: pulsa Corregir';
     if(!quedan) app.querySelectorAll('[data-ap]').forEach(a => a.readOnly = true);
     return quedan > 0;
@@ -1181,19 +1267,29 @@ function escribirActa(id){
 function corregirActa(){
   const {s, b} = _acta;
   const minutos = Math.min(ACTA_MINUTOS, Math.max(1, Math.round((Date.now() - numeroSeguro(b.inicio)) / 60000)));
-  const modelo = Object.assign({}, s.modelo, {v: jugadasDeActa(b).map(j => j[1].replace('{L}', s.local).replace('{V}', s.visitante))});
-  if(!pintarSeccion('<div class="card"><h2>Corrección · ' + s.titulo + '</h2><div class="info-text">Marca cada frase del modelo que tengas bien: quién, dorsal, equipo, minuto, motivo y en su apartado. Las tildes también cuentan.</div>' + enunciadoActa(s) +
+  const base = Object.assign({}, s.modelo, {v: jugadasDeActa(b).map(j => j[1].replace('{L}', s.local).replace('{V}', s.visitante))}), modelo = {};
+  Object.keys(base).forEach(k => { modelo[k] = base[k].map(conDon); });
+  const texto = k => String(b.textos[k] || '').trim(), avisos = [];
+  if(modelo['5'] && !texto('5')) avisos.push('Otras observaciones está vacío y el modelo lo pide: un retraso va también ahí.');
+  if(texto('v') && (texto('v').match(/minuto/gi) || []).length < 5) avisos.push('En los vídeos no aparece «minuto» cinco veces: ¿has puesto el minuto en todas?');
+  if(texto('v') && (texto('v').match(/D\./g) || []).length < 5) avisos.push('En los vídeos falta «D. xxx» en alguna jugada.');
+  if(/peligro su integridad|fuerza excesiva/i.test(texto('1A') + texto('2A'))) avisos.push('Has escrito «integridad física» o «fuerza excesiva» en amonestaciones: eso siempre es expulsión.');
+  const puntos = k => PUNTOS_ACTA[k] || 0;
+  if(!pintarSeccion('<div class="card"><h2>Corrección · ' + s.titulo + '</h2><div class="info-text">Marca cada frase del modelo que tengas bien: quién, dorsal, equipo, minuto, motivo y en su apartado. Las tildes también cuentan. Al lado de cada apartado ves lo que vale en la planilla.</div>' +
+    avisos.map(a => '<div class="error-box" style="margin-top:8px;">⚠ ' + a + '</div>').join('') +
+    (s.trampas ? '<details style="margin:10px 0;"><summary><strong>Trampas de este supuesto</strong></summary><ul style="padding-left:18px;">' + s.trampas.map(t => '<li>' + t + '</li>').join('') + '</ul></details>' : '') + enunciadoActa(s) +
     APARTADOS_ACTA.map(([k, t]) => {
       const tuyo = String(b.textos[k] || '').trim(), mod = modelo[k] || [];
       if(!tuyo && !mod.length) return '';
-      return '<div class="review-item"><div class="tag">' + t + '</div><div class="info-text">Lo tuyo:</div><div style="white-space:pre-wrap;">' + (escHtml(tuyo) || '<em>en blanco</em>') + '</div>' +
-        (mod.length ? '<div class="info-text" style="margin-top:8px;">Modelo:</div>' + mod.map(f => '<label class="nivel-opt"><input type="checkbox" class="acBien"><span>' + f + '</span></label>').join('')
+      return '<div class="review-item"><div class="tag">' + t + (puntos(k) ? ' · ' + fmt(puntos(k), 2) + ' cada una' : ' · no puntúa') + '</div><div class="info-text">Lo tuyo:</div><div style="white-space:pre-wrap;">' + (escHtml(tuyo) || '<em>en blanco</em>') + '</div>' +
+        (mod.length ? '<div class="info-text" style="margin-top:8px;">Modelo:</div>' + mod.map(f => '<label class="nivel-opt"><input type="checkbox" class="acBien" data-p="' + puntos(k) + '"><span>' + f + '</span></label>').join('')
           : '<div class="error-box" style="margin-top:8px;">En el modelo este apartado va en blanco: revisa si iba en otro.</div>') + '</div>';
     }).join('') +
     '<button type="button" class="btn-primary" id="acGuardar" style="width:100%;">GUARDAR RESULTADO</button></div>')) return;
   document.getElementById('acGuardar').addEventListener('click', () => {
     const cajas = Array.from(app.querySelectorAll('.acBien'));
-    guardarEnMapa('f11_acta', nuevoId(), {s: s.id, n: cajas.filter(c => c.checked).length, total: cajas.length, min: minutos});
+    const suma = l => l.reduce((a, c) => a + Number(c.dataset.p || 0), 0);
+    guardarEnMapa('f11_acta', nuevoId(), {s: s.id, n: cajas.filter(c => c.checked).length, total: cajas.length, min: minutos, p: Math.round(suma(cajas.filter(c => c.checked)) * 100) / 100, pmax: Math.round(suma(cajas) * 100) / 100});
     const m = leerJSON('f11_acta_borrador', {}) || {}; delete m[s.id]; try{ localStorage.setItem('f11_acta_borrador', JSON.stringify(m)); }catch(e){}
     renderActa();
   });
@@ -1211,6 +1307,13 @@ const CRITERIOS_VIDEO = ['¿Hay infracción? Fuera de juego, mano, falta o nada.
   'Evitar ocasión manifiesta: roja. Si es penalti y se intentaba jugar el balón: amarilla.','Cortar ataque prometedor: amarilla. Si es penalti y se intentaba jugar el balón: sin tarjeta.',
   'Mano voluntaria que evita gol u ocasión manifiesta: roja (salvo el portero en su área). Mano involuntaria con penalti: amarilla.',
   'Fuera de juego: ¿interfiere en el juego, interfiere en un adversario o saca ventaja?'];
+// Sacado de las hojas oficiales de 2025 y 2026 (solo el reparto de respuestas, sin copiar jugadas).
+const JUGADAS_CAEN = ['Penaltis: son casi la mitad de las faltas, y la mitad van sin tarjeta o con amarilla. La clave es la tarjeta: ¿intentaba jugar el balón?, ¿era ocasión manifiesta o solo ataque prometedor?',
+  'No falta: casi uno de cada cinco. En el área, que haya contacto no basta; no pites penalti por reflejo.',
+  'Escalón amarilla/roja: temeraria es amarilla; fuerza excesiva o poner en peligro la integridad, roja. Es donde más te quedas corto.',
+  'Libre indirecto: poco frecuente pero sale. Sin contacto: juego peligroso, impedir el avance, simulación (esta con amarilla).',
+  'Fuera de juego: la mitad son «no fuera de juego». Estar cerca no es interferir; hace falta tapar la visión, disputar o estorbar.',
+  'Rebote en poste, rival o parada del portero: sigue siendo fuera de juego (ganar ventaja). Solo lo anula una jugada deliberada del rival.'];
 const claseJugada = i => i < VIDEO_FALTAS ? 'f' : 'o';
 const columnasDe = clase => clase === 'f' ? COL_FALTA : COL_FUERA;
 // respuesta = [columna 1, columna 2]; en «no fuera de juego» no hay segunda columna
@@ -1264,12 +1367,14 @@ function renderVideo(){
   const enCurso = leerJSON('f11_video_hoja', null);
   if(!pintarSeccion('<div class="card"><h2>🎬 Hoja de examen</h2><div class="info-text">' + VIDEO_FALTAS + ' jugadas de faltas y ' + VIDEO_FUERAS + ' de fuera de juego. En cada una cuentan las dos columnas: o aciertas las dos o no puntúa. Los vídeos los pones tú.</div>' +
     '<button type="button" class="btn-primary btn-lg" id="vHoja" style="width:100%;margin-top:12px;">' + (enCurso ? 'SEGUIR CON LA HOJA' : 'ABRIR HOJA DE 20') + '</button>' +
+    '<button type="button" class="btn-outline" id="vEntreno" style="width:100%;margin-top:8px;">ENTRENAR CON JUGADAS ESCRITAS</button>' +
     (hojas.length ? hojas.slice(0, 10).map(r => '<div class="stat-row"><span>' + fechaCorta(r.t) + '</span><span><strong>' + numeroSeguro(r.n) + '/20</strong> · ' + fmt(numeroSeguro(r.n) * VIDEO_PUNTOS, 1) + ' de 18</span></div>').join('') : '') + '</div>' +
     '<div class="card"><h2>Apuntar una jugada suelta</h2><div class="toggle-config" id="vClase"><button type="button" data-clase="f" class="active">Falta</button><button type="button" data-clase="o">Fuera de juego</button></div>' +
     '<label for="vQue">Qué pasaba</label><textarea id="vQue" rows="2" style="width:100%;box-sizing:border-box;"></textarea>' +
     '<label>Lo que pusiste</label><div data-caja="mia"></div><label>Lo correcto</label><div data-caja="ok"></div>' +
     '<div class="error-box hidden" id="vError"></div><button type="button" class="btn-primary" id="vGuardar" style="width:100%;margin-top:12px;">GUARDAR JUGADA</button></div>' +
     (stats ? '<div class="card"><h2>Dónde fallas más</h2>' + stats + '</div>' : '') +
+    '<div class="card"><details><summary><strong>Qué jugadas caen más</strong></summary><ul style="padding-left:18px;">' + JUGADAS_CAEN.map(c => '<li>' + c + '</li>').join('') + '</ul></details></div>' +
     '<div class="card"><details><summary><strong>Criterios para decidir</strong></summary><ul style="padding-left:18px;">' + CRITERIOS_VIDEO.map(c => '<li>' + c + '</li>').join('') + '</ul></details></div>' +
     '<div class="card"><h2>Tus jugadas</h2>' + lista + '</div>')) return;
   let clase = 'f', suelta = {};
@@ -1281,6 +1386,7 @@ function renderVideo(){
     app.querySelectorAll('[data-clase]').forEach(x => x.classList.toggle('active', x === b)); pintarSuelta();
   }));
   document.getElementById('vHoja').addEventListener('click', () => pintarHoja());
+  document.getElementById('vEntreno').addEventListener('click', entrenarVideo);
   document.getElementById('vGuardar').addEventListener('click', () => {
     if(!completa(clase, suelta.mia) || !completa(clase, suelta.ok)){ const e = document.getElementById('vError'); e.textContent = 'Marca las dos columnas en lo que pusiste y en lo correcto.'; e.classList.remove('hidden'); return; }
     guardarEnMapa('f11_video', nuevoId(), {v: 2, c: clase, q: document.getElementById('vQue').value.trim(), mia: suelta.mia, ok: suelta.ok});
@@ -1289,6 +1395,94 @@ function renderVideo(){
   app.querySelectorAll('[data-borrar]').forEach(b => b.addEventListener('click', () => {
     confirmarEnPantalla(b, '¿Borrar esta jugada?', 'SÍ, BORRAR', () => { guardarEnMapa('f11_video', b.dataset.borrar, {borrado: true}); renderVideo(); });
   }));
+}
+// Jugadas inventadas para entrenar las fronteras que más caen en las hojas oficiales (40 % penaltis, muchos
+// «no fuera de juego», escalón amarilla/roja, indirectos). r = [columna 1, columna 2], como en la hoja.
+const JUGADAS_VIDEO = [
+ {c:'f',t:'Dos jugadores corren hacia un balón a distancia de juego en el área azul. Chocan hombro con hombro, con los brazos pegados al cuerpo; el rojo cae por el impulso y se levanta sin protestar.',r:[0,0],x:'Carga legal con el balón a distancia de juego y sin fuerza excesiva: no es infracción.',tema:'No falta en el área'},
+ {c:'f',t:'En un balón dividido por alto, dos rivales saltan mirando al balón. Se tocan los hombros con un contacto leve y el rojo gana el cabezazo.',r:[0,0],x:'Contacto normal en un salto, sin brazos ni imprudencia: no es falta.',tema:'No falta'},
+ {c:'f',t:'El defensor azul, en su área, recibe un balón que rebota desde su propio pie a un metro. Le da en el brazo, pegado al cuerpo, y el balón sale por la banda.',r:[0,0],x:'Brazo en posición natural tras rebotar en su propio cuerpo, sin gol ni ocasión: no es mano.',tema:'Mano no sancionable'},
+ {c:'f',t:'Un delantero rojo conduce el balón dentro del área azul y cae tras tropezar con su propio pie. El defensor está a dos metros sin tocarle y el rojo se levanta sin reclamar.',r:[0,0],x:'No hay infracción del rival ni intento de engañar: se sigue jugando.',tema:'No falta en el área'},
+ {c:'f',t:'El defensor azul se desliza, toca claramente el balón primero y el delantero rojo cae por un roce leve con su pie, a velocidad moderada.',r:[0,0],x:'Juega primero el balón y el contacto posterior es leve y sin imprudencia: no es falta.',tema:'No falta en el área'},
+ {c:'f',t:'El rojo se lanza al suelo en el área azul gritando y pidiendo penalti, pero el defensor ni lo ha rozado.',r:[2,1],x:'Simular una infracción: libre indirecto y amarilla.',tema:'Indirecto'},
+ {c:'f',t:'Un defensor azul levanta la pierna a la altura de la cabeza del rojo, que se agacha para cabecear. No hay contacto y el rojo se retira.',r:[2,0],x:'Juego peligroso sin contacto: libre indirecto, sin tarjeta.',tema:'Indirecto'},
+ {c:'f',t:'El azul se cruza en la trayectoria del rojo en el centro del campo, sin disputar el balón y sin tocarle. El rojo tiene que frenar; no hay ataque en curso.',r:[2,0],x:'Impedir el avance sin contacto es indirecto; sin ataque prometedor no hay tarjeta.',tema:'Indirecto'},
+ {c:'f',t:'Un compañero pasa el balón con el pie, de forma deliberada, al portero azul, que lo coge con las manos dentro de su área.',r:[2,0],x:'Cesión con el pie cogida con las manos: libre indirecto, sin tarjeta.',tema:'Indirecto'},
+ {c:'f',t:'En un contraataque de tres rojos contra dos azules, a 30 m de la portería, un defensor azul se planta delante del que lleva el balón y le impide avanzar sin tocarlo.',r:[2,1],x:'Impedir el avance sin contacto es indirecto, y cortar un ataque prometedor es amarilla.',tema:'Indirecto'},
+ {c:'f',t:'Un rojo sujeta unos segundos la camiseta de un azul mientras los dos corren tras un balón largo en el centro del campo. No hay ataque en curso.',r:[1,0],x:'Sujetar es libre directo; sin ataque prometedor no hay tarjeta.',tema:'Directo sin tarjeta'},
+ {c:'f',t:'El defensor azul desvía con la mano, de forma voluntaria, un pase del rojo en el centro del campo. Hay seis azules por detrás del balón.',r:[1,0],x:'Mano voluntaria sin cortar ataque prometedor ni evitar ocasión: directo y sin tarjeta.',tema:'Directo sin tarjeta'},
+ {c:'f',t:'Un azul estira la pierna sin mirar al ir a por un balón largo en el centro del campo y hace tropezar al rojo. El resto de jugadores están lejos.',r:[1,0],x:'Zancadilla imprudente: libre directo sin tarjeta.',tema:'Directo sin tarjeta'},
+ {c:'f',t:'Un defensor azul empuja con las dos manos por la espalda a un rojo que va a controlar un balón largo en la banda, en el centro del campo. No hay ataque.',r:[1,0],x:'Empujón imprudente: libre directo sin tarjeta.',tema:'Directo sin tarjeta'},
+ {c:'f',t:'El portero azul sale cinco metros de su área y toca con la mano un balón largo. El delantero rojo más cercano está a 30 m y hay tres defensores azules por detrás del balón.',r:[1,0],x:'Mano del portero fuera del área: libre directo. Sin ocasión ni ataque prometedor, sin tarjeta.',tema:'Directo sin tarjeta'},
+ {c:'f',t:'Un defensor azul se lanza de frente a gran velocidad, llega tarde y golpea con el interior del pie la parte baja de la pierna del rojo. Sin tacos arriba ni salto; el rojo se levanta.',r:[1,1],x:'Entrada temeraria (sin fuerza excesiva): amarilla.',tema:'Escalón amarilla/roja'},
+ {c:'f',t:'En un contraataque de tres rojos contra dos azules, el defensor azul agarra de la camiseta al que conduce en el centro del campo. Queda otro defensor y el portero.',r:[1,1],x:'Corta un ataque prometedor; con otro defensor cubriendo no es ocasión manifiesta: amarilla.',tema:'Ataque prometedor'},
+ {c:'f',t:'Un pase deja a dos rojos contra dos defensores, a 35 m de la portería. Un defensor azul desvía el pase con la mano de forma voluntaria.',r:[1,1],x:'Mano voluntaria que corta un ataque prometedor: directo y amarilla.',tema:'Ataque prometedor'},
+ {c:'f',t:'El delantero rojo arranca un contraataque por el centro, con dos compañeros al lado y solo dos azules atrás. Un azul le hace la zancadilla por detrás.',r:[1,1],x:'Zancadilla táctica que corta un ataque prometedor: directo y amarilla.',tema:'Ataque prometedor'},
+ {c:'f',t:'Un azul entra a un rojo con los tacos por delante y por encima del tobillo, a gran velocidad, con el balón ya lejos. Le alcanza con fuerza en la espinilla.',r:[1,2],x:'Fuerza excesiva que pone en peligro la integridad del rival: juego brusco grave, roja.',tema:'Escalón amarilla/roja'},
+ {c:'f',t:'El rojo se escapa solo hacia el portero desde el centro del campo, a 30 m de la portería y sin más defensores. Un azul lo agarra y lo derriba fuera del área.',r:[1,2],x:'Evita una ocasión manifiesta de gol con falta fuera del área: roja.',tema:'Ocasión manifiesta'},
+ {c:'f',t:'Un pase deja solo al delantero rojo ante el portero, fuera del área. Un defensor azul lo corta voluntariamente con la mano.',r:[1,2],x:'Mano voluntaria que evita una ocasión manifiesta: directo y roja.',tema:'Ocasión manifiesta'},
+ {c:'f',t:'Lejos del balón, un azul golpea con el puño en la cara a un rojo, sin que ninguno disputara el balón.',r:[1,2],x:'Conducta violenta contra un rival con el balón en juego: directo y roja.',tema:'Escalón amarilla/roja'},
+ {c:'f',t:'En un balón aéreo, un azul salta hacia el rojo con las dos piernas y los tacos por delante a la altura de la rodilla.',r:[1,2],x:'Entrada con las dos piernas y tacos por delante: juego brusco grave, roja.',tema:'Escalón amarilla/roja'},
+ {c:'f',t:'En un córner, dentro del área azul, un azul empuja con las manos por la espalda a un rojo y lo tira. Hay muchos jugadores y el balón está a tres metros.',r:[3,0],x:'Empujón imprudente en el área: penalti, sin tarjeta.',tema:'Penalti y tarjeta'},
+ {c:'f',t:'Un delantero rojo, de espaldas junto a la línea de fondo, cerca del banderín. Un defensor azul le entra imprudentemente por detrás y lo tira. Hay otro defensor cerca y la portería queda lejos.',r:[3,0],x:'Falta imprudente en el área sin ataque prometedor: penalti sin tarjeta.',tema:'Penalti y tarjeta'},
+ {c:'f',t:'Un balón golpea el brazo de un defensor azul que lo tenía levantado por encima del hombro dentro de su área. No hay ningún rojo cerca para rematar.',r:[3,0],x:'Brazo en posición antinatural que agranda el cuerpo: penalti. Sin ataque prometedor, sin tarjeta.',tema:'Penalti y tarjeta'},
+ {c:'f',t:'El rojo entra solo en el área hacia el portero, a 8 m. El defensor azul se lanza a por el balón, llega tarde y lo derriba.',r:[3,1],x:'Evita una ocasión manifiesta con penalti intentando jugar el balón: la roja baja a amarilla.',tema:'Penalti y tarjeta'},
+ {c:'f',t:'En el área azul, un defensor entra temerariamente deslizándose y derriba a un rojo cerca de la línea de fondo. Hay portero y otros defensores cerca.',r:[3,1],x:'Entrada temeraria en el área: penalti y amarilla.',tema:'Penalti y tarjeta'},
+ {c:'f',t:'Dentro del área, el rojo recibe de espaldas y se gira cerca de un vértice, a 17 m de la portería. Un azul lo agarra de la camiseta y corta el ataque. Hay tres azules entre él y la portería.',r:[3,1],x:'Agarrón (no intenta jugar el balón) que corta un ataque prometedor en el área: penalti y amarilla.',tema:'Penalti y tarjeta'},
+ {c:'f',t:'El rojo entra solo en el área hacia el portero, a 10 m. El defensor azul lo agarra del brazo y tira de él hasta derribarlo, sin disputar el balón.',r:[3,2],x:'Evita una ocasión manifiesta en el área sin intentar jugar el balón: penalti y roja.',tema:'Penalti y tarjeta'},
+ {c:'f',t:'El rojo dispara a puerta vacía dentro del área azul con el portero batido. Un defensor azul para el balón con las manos.',r:[3,2],x:'Mano voluntaria que evita un gol: penalti y roja.',tema:'Penalti y tarjeta'},
+ {c:'o',t:'Un delantero rojo está adelantado en el pase largo de un compañero. El defensor azul ve el balón venir de lejos, intenta despejarlo y lo manda mal hacia el delantero, que marca.',r:[0,null],x:'El rival jugó el balón de forma deliberada (aunque mal): no hay fuera de juego.',tema:'Rebote o jugada deliberada'},
+ {c:'o',t:'Un rojo adelantado está parado a un metro de un defensor azul, mirando un balón largo que va a otro rojo en línea. No se mueve hacia el balón y el defensor no cambia su acción.',r:[0,null],x:'Estar cerca no basta: no interfiere en el juego ni en el contrario.',tema:'Interferir o no'},
+ {c:'o',t:'El rojo, por delante de la defensa, recibe directamente el balón de un saque de banda de un compañero.',r:[0,null],x:'No hay fuera de juego directamente de un saque de banda.',tema:'Excepciones'},
+ {c:'o',t:'En el momento del pase, el delantero rojo tiene el hombro y el pie a la altura del penúltimo defensor azul. Recibe y marca.',r:[0,null],x:'A la misma altura que el penúltimo rival no está en posición de fuera de juego.',tema:'Excepciones'},
+ {c:'o',t:'En un tiro de un compañero, un delantero rojo adelantado está parado junto al palo, a 3 m del portero. El portero ve el balón y se mueve sin estorbo; el balón entra sin que el delantero lo toque.',r:[0,null],x:'No tapa la visión ni estorba al portero: no interfiere.',tema:'Interferir o no'},
+ {c:'o',t:'El delantero rojo está adelantado cuando un compañero le centra directamente. Controla dentro del área y marca.',r:[1,0],x:'Juega un balón pasado por un compañero estando adelantado: interferir en el juego.',tema:'Tipo de infracción'},
+ {c:'o',t:'Un centro llega al segundo palo y el delantero rojo, adelantado, cabecea hacia un compañero que marca.',r:[1,0],x:'Toca el balón que le llega de un compañero: interferir en el juego.',tema:'Tipo de infracción'},
+ {c:'o',t:'Tras un disparo de un compañero, el delantero rojo adelantado se planta delante del portero a un metro, tapándole la visión. El balón entra y el portero no lo ve.',r:[1,1],x:'Impide al portero jugar el balón al taparle la visión: interferir en un contrario.',tema:'Interferir o no'},
+ {c:'o',t:'Un rojo adelantado se cruza en la carrera del defensor azul que iba a despejar un balón largo. El defensor tiene que frenar y no llega; el balón lo recoge otro rojo.',r:[1,1],x:'Estorba claramente la trayectoria del rival hacia el balón: interferir en un contrario.',tema:'Interferir o no'},
+ {c:'o',t:'El rojo adelantado ve cómo el disparo de su compañero da en el poste. El balón le llega rebotado y lo mete.',r:[1,2],x:'Rebote en el poste: gana ventaja de su posición.',tema:'Rebote o jugada deliberada'},
+ {c:'o',t:'Un compañero dispara y el portero azul rechaza con las manos hacia un delantero rojo adelantado, que remata a la red.',r:[1,2],x:'Una parada del rival no anula el fuera de juego: ganar ventaja.',tema:'Rebote o jugada deliberada'},
+ {c:'o',t:'Un disparo rojo da en la espalda de un defensor azul que ni ve el balón ni intenta jugarlo. Rebota hacia un delantero rojo adelantado, que marca.',r:[1,2],x:'Rebote en un rival sin jugada deliberada: ganar ventaja.',tema:'Rebote o jugada deliberada'}
+];
+const ENTRENO_VIDEO = 10;
+// Fallos por jugada: las falladas vuelven antes.
+function fallosEntreno(){ const m = leerJSON('f11_video_entreno', {}); return m && typeof m === 'object' ? m : {}; }
+function tandaEntreno(){
+  const f = fallosEntreno(), peso = i => numeroSeguro(f[i]) * 3 + Math.random() * 2;
+  const indices = JUGADAS_VIDEO.map((_, i) => i).sort((a, b) => peso(b) - peso(a));
+  // siempre con faltas y fueras de juego, como en la hoja
+  const faltas = indices.filter(i => JUGADAS_VIDEO[i].c === 'f').slice(0, 7), fueras = indices.filter(i => JUGADAS_VIDEO[i].c === 'o').slice(0, ENTRENO_VIDEO - 7);
+  return shuffle(faltas.concat(fueras));
+}
+function entrenarVideo(){
+  const tanda = tandaEntreno();
+  let pos = 0, bien = 0;
+  const pintar = () => {
+    if(pos >= tanda.length){
+      pintarSeccion('<div class="card"><h2>' + bien + ' / ' + tanda.length + ' bien</h2><div class="info-text">Las que falles volverán antes en las próximas tandas.</div>' +
+        '<button type="button" class="btn-primary" id="veOtra" style="width:100%;margin-top:12px;">OTRA TANDA</button><button type="button" class="btn-outline" id="veVolver" style="width:100%;margin-top:8px;">VOLVER A VÍDEO</button></div>');
+      document.getElementById('veOtra').addEventListener('click', entrenarVideo);
+      document.getElementById('veVolver').addEventListener('click', renderVideo);
+      return;
+    }
+    const i = tanda[pos], j = JUGADAS_VIDEO[i], resp = {};
+    if(!pintarSeccion('<div class="card"><div class="tag">Jugada ' + (pos + 1) + ' de ' + tanda.length + ' · ' + (j.c === 'f' ? 'Falta' : 'Fuera de juego') + '</div>' +
+      '<div class="explicacion-box" style="margin:10px 0;">' + j.t + '</div><div data-caja="e">' + filaRespuesta('e', j.c, null) + '</div>' +
+      '<div id="veSol"></div><button type="button" class="btn-primary" id="veOk" style="width:100%;margin-top:12px;">COMPROBAR</button></div>')) return;
+    activarFilas(resp, () => j.c);
+    document.getElementById('veOk').addEventListener('click', function(){
+      if(this.dataset.hecho){ pos++; pintar(); window.scrollTo(0, 0); return; }
+      if(!completa(j.c, resp.e)){ document.getElementById('veSol').innerHTML = '<div class="error-box" style="margin-top:8px;">Marca las dos columnas.</div>'; return; }
+      const ok = iguales(j.c, resp.e, j.r), f = fallosEntreno();
+      if(ok){ bien++; if(f[i]) f[i] = Math.max(0, numeroSeguro(f[i]) - 1); } else f[i] = numeroSeguro(f[i]) + 1;
+      guardarJSON('f11_video_entreno', f);
+      guardarEnMapa('f11_video', nuevoId(), {v: 2, c: j.c, q: 'Entreno: ' + j.tema, mia: resp.e, ok: j.r});
+      app.querySelectorAll('[data-caja="e"] button').forEach(b => b.disabled = true);
+      document.getElementById('veSol').innerHTML = '<div class="' + (ok ? 'explicacion-box' : 'error-box') + '" style="margin-top:10px;"><strong>' + (ok ? '✔ Bien' : '✘ Era: ' + textoRespuesta(j.c, j.r)) + '</strong><br>' + j.x + '</div>';
+      this.dataset.hecho = '1'; this.textContent = pos + 1 < tanda.length ? 'SIGUIENTE' : 'VER RESULTADO';
+    });
+  };
+  pintar();
 }
 // Primero se contesta viendo los vídeos; después se marcan las correctas y sale la nota.
 function pintarHoja(){
@@ -1386,7 +1580,8 @@ const DENSA_COLORES = [['#e53935','rojos','rojas'],['#1e88e5','azules','azules']
 function svgBalon(x, y, c){ return '<circle cx="' + x + '" cy="' + y + '" r="10" fill="' + c + '" stroke="#000" stroke-width="1.5"/><path d="M' + x + ' ' + (y - 4) + 'l4 3l-1.5 5h-5l-1.5-5z" fill="#000"/>'; }
 function svgCono(x, y, c){ return '<path d="M' + x + ' ' + (y - 11) + 'L' + (x + 10) + ' ' + (y + 9) + 'H' + (x - 10) + 'Z" fill="' + c + '" stroke="#000" stroke-width="1.5"/><rect x="' + (x - 12) + '" y="' + (y + 8) + '" width="24" height="3" fill="' + c + '" stroke="#000"/>'; }
 function svgPeto(x, y, c){ return '<path d="M' + (x - 10) + ' ' + (y - 10) + 'h6q4 6 8 0h6l0 8l-4 1v11h-12v-11l-4-1z" fill="' + c + '" stroke="#000" stroke-width="1.5"/>'; }
-function svgJugador(x, y, c){ return '<ellipse cx="' + x + '" cy="' + y + '" rx="12" ry="7" fill="' + c + '" stroke="#000" stroke-width="1.5"/><circle cx="' + x + '" cy="' + y + '" r="5" fill="#e0ac86" stroke="#000"/>'; }
+function svgJugador(x, y, c, n){ return '<ellipse cx="' + x + '" cy="' + y + '" rx="13" ry="9" fill="' + c + '" stroke="#000" stroke-width="1.5"/><circle cx="' + x + '" cy="' + (y - 9) + '" r="4.5" fill="#e0ac86" stroke="#000"/>' +
+  (n ? '<text x="' + x + '" y="' + (y + 3.5) + '" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" font-weight="700" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke">' + n + '</text>' : ''); }
 function svgBanderin(x, y, c){ return '<path d="M' + (x - 6) + ' ' + (y + 12) + 'V' + (y - 11) + '" stroke="#000" stroke-width="3"/><path d="M' + (x - 5) + ' ' + (y - 11) + 'l15 6l-15 7z" fill="' + c + '" stroke="#000" stroke-width="1.5"/>'; }
 function svgPorteria(x, y, c){ return '<path d="M' + (x - 11) + ' ' + (y + 8) + 'V' + (y - 8) + 'H' + (x + 11) + 'V' + (y + 8) + '" fill="none" stroke="#000" stroke-width="6"/><path d="M' + (x - 11) + ' ' + (y + 8) + 'V' + (y - 8) + 'H' + (x + 11) + 'V' + (y + 8) + '" fill="none" stroke="' + c + '" stroke-width="3.5"/>'; }
 function svgTarjeta(x, y, c){ return '<rect x="' + (x - 7) + '" y="' + (y - 10) + '" width="14" height="20" rx="2" fill="' + c + '" stroke="#000" stroke-width="1.5"/>'; }
@@ -1402,6 +1597,7 @@ const DENSAS = [
 ].map(t => Object.assign(t, {zonas:['campo de arriba','campo de abajo'], las:'los dos campos', dentro:'dentro de las líneas', fuera:'fuera de las líneas', suelo:'#6d4c41', interior:'#2e7d32', marcas: CAMPO_MARCAS}));
 // [mínimo dentro, mínimo fuera, variación, colores]
 const PSICO_NIVELES = {facil: {nombre: 'Fácil', dentro: 6, fuera: 3, extra: 3, colores: 3}, normal: {nombre: 'Normal', dentro: 11, fuera: 5, extra: 4, colores: 4}, dificil: {nombre: 'Difícil', dentro: 17, fuera: 8, extra: 5, colores: 4}};
+function modoPsico(){ return leerJSON('f11_psico_modo', 'practica') === 'examen' ? 'examen' : 'practica'; }
 function nivelPsico(){ const n = leerJSON('f11_psico_nivel', 'normal'); return Object.prototype.hasOwnProperty.call(PSICO_NIVELES, n) ? n : 'normal'; }
 // casillas de una zona de 400×270: dentro del recuadro y en el margen de fuera
 function casillasZona(){
@@ -1413,14 +1609,21 @@ function casillasZona(){
 }
 function crearDensa(tema, nivel){
   const t = tema || shuffle(DENSAS.slice())[0], cosas = [], nv = PSICO_NIVELES[nivel || nivelPsico()];
+  // dorsales del 1 al 23 sin repetir en toda la imagen
+  const dorsales = shuffle(Array.from({length: 23}, (_, k) => k + 1)), iJug = t.cosas.findIndex(c => c[2] === svgJugador);
+  // a veces un tipo no usa uno de los colores (el número de objetos no cambia)
+  const permitidos = t.cosas.map(() => { const l = Array.from({length: nv.colores}, (_, k) => k); if(Math.random() < 0.5) l.splice(Math.floor(Math.random() * l.length), 1); return l; });
   let svg = '<svg viewBox="0 0 400 550" role="img" aria-label="Imagen para memorizar" style="width:100%;display:block;border-radius:8px;">';
   [0, 1].forEach(z => {
     const libres = casillasZona();
     svg += '<g transform="translate(0,' + z * 280 + ')"><rect width="400" height="270" fill="' + t.suelo + '"/><rect x="50" y="40" width="300" height="190" fill="' + t.interior + '" stroke="#fff" stroke-width="3"/>' + t.marcas;
     const poner = (sitio, cuantas) => { for(let k = 0; k < cuantas; k++){
-      const [x, y] = libres[sitio].pop(), tipo = Math.floor(Math.random() * t.cosas.length), color = Math.floor(Math.random() * nv.colores);
-      cosas.push({zona: z, dentro: sitio === 'dentro', izq: x < 200, tipo: tipo, color: color});
-      svg += '<g class="cosa" data-z="' + z + '" data-d="' + (sitio === 'dentro' ? 1 : 0) + '" data-i="' + (x < 200 ? 1 : 0) + '" data-t="' + tipo + '" data-c="' + color + '">' + t.cosas[tipo][2](x, y, DENSA_COLORES[color][0]) + '</g>';
+      const [x, y] = libres[sitio].pop();
+      let tipo = Math.floor(Math.random() * t.cosas.length);
+      if(tipo === iJug && !dorsales.length) tipo = (tipo + 1) % t.cosas.length;
+      const color = permitidos[tipo][Math.floor(Math.random() * permitidos[tipo].length)], num = tipo === iJug ? dorsales.pop() : 0;
+      cosas.push({zona: z, dentro: sitio === 'dentro', izq: x < 200, tipo: tipo, color: color, x: x, y: y, num: num});
+      svg += '<g class="cosa" data-z="' + z + '" data-d="' + (sitio === 'dentro' ? 1 : 0) + '" data-i="' + (x < 200 ? 1 : 0) + '" data-t="' + tipo + '" data-c="' + color + '">' + t.cosas[tipo][2](x, y, DENSA_COLORES[color][0], num || undefined) + '</g>';
     } };
     poner('dentro', nv.dentro + Math.floor(Math.random() * (nv.extra + 1)));
     poner('fuera', nv.fuera + Math.floor(Math.random() * nv.extra));
@@ -1456,17 +1659,63 @@ function preguntasDensa(t, cosas, nColores){
   });
   const z = azarDe([0, 1]);
   bolsa.push(numero('En el ' + t.zonas[z] + ', ¿cuántas cosas había en total ' + t.fuera + '?', cuenta(x => x.zona === z && !x.dentro)));
-  const marcar = (lista, tipo) => lista.map(p => Object.assign(p, {tipo: tipo}));
+  const grupos = {}, meter = (tipo, p) => { p.tipo = tipo; (grupos[tipo] || (grupos[tipo] = [])).push(p); };
+  bolsa.forEach(p => meter(/¿Dónde había más|¿de qué color/.test(p.texto) ? 'Comparar' : 'Cantidades y colores', p));
+  const UNO = {'balones':'balón','conos':'cono','petos':'peto','jugadores':'jugador','banderines':'banderín','botellas':'botella','botas':'bota','tarjetas':'tarjeta','porterías pequeñas':'portería pequeña'};
+  const COLOR_UNO = [['rojo','roja'],['azul','azul'],['amarillo','amarilla'],['blanco','blanca']];
+  const desc = (i, c) => { const f = t.cosas[i][1] === 'f'; return (f ? 'una ' : 'un ') + UNO[t.cosas[i][0]] + ' ' + COLOR_UNO[c][f ? 1 : 0]; };
+  // totales sin filtrar por color
+  t.cosas.forEach(([nombre, g], i) => meter('Totales', numero(cuantos(g) + nombre + ' había en total entre ' + t.las + '?', cuenta(x => x.tipo === i))));
+  { const zt = azarDe([0, 1]); meter('Totales', numero('¿Cuántos objetos había en total en el ' + t.zonas[zt] + ', dentro y fuera de las líneas?', cuenta(x => x.zona === zt))); }
+  // dorsales
+  const iJug = t.cosas.findIndex(c => c[2] === svgJugador);
+  if(iJug >= 0){
+    const jug = cosas.filter(x => x.tipo === iJug), unicos = [], sumables = [];
+    [0, 1].forEach(zz => indices.forEach(c => { const l = jug.filter(x => x.zona === zz && x.color === c); if(l.length === 1) unicos.push(l[0]); }));
+    indices.forEach(c => { if(jug.filter(x => x.color === c).length >= 2) sumables.push(c); });
+    if(unicos.length){
+      const j = azarDe(unicos), otros = shuffle(Array.from({length: 23}, (_, k) => k + 1).filter(n => n !== j.num)).slice(0, 3);
+      meter('Dorsales', q('¿Qué dorsal llevaba el jugador de color ' + COLOR_UNO[j.color][0] + ' del ' + t.zonas[j.zona] + '?', j.num, [j.num].concat(otros)));
+    }
+    if(sumables.length){
+      const c = azarDe(sumables);
+      meter('Dorsales', numero('¿Cuánto suman los dorsales de los jugadores de color ' + COLOR_UNO[c][0] + ' entre ' + t.las + '?', jug.filter(x => x.color === c).reduce((s, x) => s + x.num, 0)));
+    }
+  }
+  // color que no aparece (solo si falta exactamente uno)
+  t.cosas.forEach(([nombre, g], i) => {
+    const faltan = indices.filter(k => !cosas.some(x => x.tipo === i && x.color === k));
+    if(faltan.length === 1) meter('Color que falta', q('¿De qué color NO había ' + nombre + ' en ' + t.las + '?', color(faltan[0], g), indices.map(k => color(k, g))));
+  });
+  // vecindad: objeto más cercano a la izquierda/derecha en la misma fila, dentro de las líneas
+  { const dentro = cosas.filter(x => x.dentro);
+    for(const o of shuffle(dentro.slice())){
+      if(dentro.filter(x => x.zona === o.zona && x.tipo === o.tipo && x.color === o.color).length !== 1) continue;
+      const izq = azarDe([true, false]);
+      const fila = dentro.filter(x => x.zona === o.zona && x.y === o.y && (izq ? x.x < o.x : x.x > o.x));
+      if(!fila.length) continue;
+      const v = fila.reduce((a, b) => Math.abs(a.x - o.x) < Math.abs(b.x - o.x) ? a : b), g = t.cosas[o.tipo][1] === 'f';
+      const pares = []; t.cosas.forEach((_, i) => indices.forEach(c => { if(!(i === v.tipo && c === v.color)) pares.push([i, c]); }));
+      meter('Vecindad', q('En el ' + t.zonas[o.zona] + ', ' + t.dentro + ', ¿qué objeto había a la ' + (izq ? 'izquierda' : 'derecha') + (g ? ' de la ' : ' del ') + UNO[t.cosas[o.tipo][0]] + ' ' + COLOR_UNO[o.color][g ? 1 : 0] + '? Cuenta el objeto más cercano a su ' + (izq ? 'izquierda' : 'derecha') + ' en la misma fila.',
+        desc(v.tipo, v.color), [desc(v.tipo, v.color)].concat(shuffle(pares).slice(0, 3).map(p => desc(p[0], p[1])))));
+      break;
+    } }
   const posicion = [];
   t.cosas.forEach(([nombre, g], i) => [0, 1].forEach(zz => {
     const izq = azarDe([true, false]);
     posicion.push(numero('En el ' + t.zonas[zz] + ', ' + cuantos(g).toLowerCase() + nombre + ' había dentro de las líneas, en la mitad ' + (izq ? 'izquierda' : 'derecha') + '?',
       cuenta(x => x.tipo === i && x.zona === zz && x.dentro && x.izq === izq)));
   }));
-  // una de posición siempre; las demás, de cantidades, colores y comparaciones
-  const resto = marcar(shuffle(bolsa).slice(0, 4), 'Cantidades y colores');
-  resto.forEach(p => { if(/^¿Dónde había más|de qué color/.test(p.texto) || /¿de qué color/.test(p.texto)) p.tipo = 'Comparar'; });
-  return shuffle(resto.concat(marcar(shuffle(posicion).slice(0, 1), 'Posición')));
+  posicion.forEach(p => meter('Posición', p));
+  // cinco preguntas de tipos distintos: una de cada tipo por vuelta, así no salen todas de contar
+  const elegidas = [], quedan = {};
+  Object.keys(grupos).forEach(k => { quedan[k] = shuffle(grupos[k].slice()); });
+  while(elegidas.length < 5){
+    const tipos = shuffle(Object.keys(quedan).filter(k => quedan[k].length));
+    if(!tipos.length) break;
+    for(const k of tipos){ if(elegidas.length < 5) elegidas.push(quedan[k].pop()); }
+  }
+  return shuffle(elegidas);
 }
 // Cada intento: dos fotos y dos imágenes de detalles, cinco preguntas por imagen.
 function repartoPsico(){
@@ -1476,9 +1725,10 @@ function repartoPsico(){
 }
 function renderPsico(){
   _psico = null;
-  const hist = resultadosMapa('f11_psico').slice(0, 15).map(r => '<div class="stat-row"><span>' + fechaCorta(r.t) + (PSICO_NIVELES[r.nv] ? ' · ' + PSICO_NIVELES[r.nv].nombre : '') + '</span><span><strong>' + numeroSeguro(r.n) + '/' + PSICO_PREGUNTAS + '</strong> · ' + fmt(numeroSeguro(r.n) * 0.05) + ' de 1</span></div>').join('') || '<div class="info-text">Todavía no has hecho ninguno.</div>';
+  const hist = resultadosMapa('f11_psico').slice(0, 15).map(r => '<div class="stat-row"><span>' + fechaCorta(r.t) + (PSICO_NIVELES[r.nv] ? ' · ' + PSICO_NIVELES[r.nv].nombre : '') + (r.md === 'examen' ? ' · Examen' : '') + '</span><span><strong>' + numeroSeguro(r.n) + '/' + PSICO_PREGUNTAS + '</strong> · ' + fmt(numeroSeguro(r.n) * 0.05) + ' de 1</span></div>').join('') || '<div class="info-text">Todavía no has hecho ninguno.</div>';
   if(!pintarSeccion('<div class="card"><h2>🧠 Psicotécnico</h2><div class="info-text">Miras una imagen con muchos detalles, te quedas con todo lo que puedas y luego respondes de memoria. 4 imágenes, ' + PSICO_PREGUNTAS + ' preguntas.</div>' +
     '<label for="pNivel">Dificultad (campos dibujados)</label><select id="pNivel">' + Object.keys(PSICO_NIVELES).map(k => '<option value="' + k + '"' + (k === nivelPsico() ? ' selected' : '') + '>' + PSICO_NIVELES[k].nombre + '</option>').join('') + '</select>' +
+    '<label for="pModo">Modo</label><select id="pModo"><option value="practica"' + (modoPsico() === 'practica' ? ' selected' : '') + '>Práctica: miro una imagen y respondo sus 5 preguntas</option><option value="examen"' + (modoPsico() === 'examen' ? ' selected' : '') + '>Examen: miro las 4 imágenes y respondo las 20 seguidas</option></select>' +
     '<label for="pSeg">Segundos para mirar cada imagen</label><select id="pSeg">' + PSICO_SEGUNDOS.map(n => '<option value="' + n + '"' + (n === segundosPsico() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' +
     '<button type="button" class="btn-primary btn-lg" id="pEmpezar" style="width:100%;margin-top:12px;">EMPEZAR</button></div>' +
     '<div class="card"><details><summary><strong>Cómo mirar el minuto</strong></summary><ol style="padding-left:20px;">' +
@@ -1488,7 +1738,13 @@ function renderPsico(){
   document.getElementById('pNivel').addEventListener('change', ev => guardarJSON('f11_psico_nivel', ev.target.value));
   PSICO_FOTOS.forEach(f => { new Image().src = f.src; });
   document.getElementById('pSeg').addEventListener('change', ev => guardarJSON('f11_psico_seg', Number(ev.target.value)));
-  document.getElementById('pEmpezar').addEventListener('click', () => { _psico = {i: 0, foto: 0, q: 0, aciertos: 0, nivel: nivelPsico(), tipos: {}, seg: segundosPsico(), fotos: repartoPsico(), falladas: []}; mostrarFotoPsico(); });
+  document.getElementById('pModo').addEventListener('change', ev => guardarJSON('f11_psico_modo', ev.target.value));
+  document.getElementById('pEmpezar').addEventListener('click', () => {
+    _psico = {i: 0, foto: 0, q: 0, aciertos: 0, nivel: nivelPsico(), modo: modoPsico(), tipos: {}, seg: segundosPsico(), fotos: repartoPsico(), falladas: []};
+    // en el modo examen se ven las cuatro imágenes y después se responden las 20 preguntas seguidas
+    if(_psico.modo === 'examen') _psico.lista = _psico.fotos.reduce((l, f) => l.concat(f.preguntas.map(q => ({q: q, foto: f}))), []);
+    mostrarFotoPsico();
+  });
 }
 function mostrarFotoPsico(){
   const e = _psico; if(!e) return;
@@ -1506,7 +1762,8 @@ function mostrarFotoPsico(){
       if(!sigue()){ clearInterval(tic); return; }
       quedan--;
       if(quedan > 0){ document.getElementById('pReloj').textContent = quedan + ' s'; return; }
-      clearInterval(tic); mostrarPreguntaPsico();
+      clearInterval(tic);
+      if(e.lista && e.foto < e.fotos.length - 1){ e.foto++; mostrarFotoPsico(); } else mostrarPreguntaPsico();
     }, 1000);
   };
   if(!img){ contar(); return; }
@@ -1516,13 +1773,14 @@ function mostrarFotoPsico(){
 }
 function mostrarPreguntaPsico(){
   const e = _psico; if(!e) return;
-  const foto = e.fotos[e.foto], q = foto.preguntas[e.q];
-  if(!pintarSeccion('<div class="card"><span class="badge">Pregunta ' + (e.i + 1) + ' / ' + PSICO_PREGUNTAS + '</span><div class="enunciado">' + q.texto + '</div>' + q.opciones.map((o, j) => '<button class="opcion" data-op="' + j + '">' + o + '</button>').join('') + '</div>')) return;
+  const it = e.lista ? e.lista[e.i] : null, foto = it ? it.foto : e.fotos[e.foto], q = it ? it.q : foto.preguntas[e.q];
+  if(!pintarSeccion('<div class="card"><span class="badge">Pregunta ' + (e.i + 1) + ' / ' + PSICO_PREGUNTAS + '</span><div class="enunciado">' + q.texto + '</div>' + q.opciones.map((o, j) => '<button class="opcion" data-op="' + j + '">' + 'ABCD'.charAt(j) + ') ' + o + '</button>').join('') + '</div>')) return;
   app.querySelectorAll('[data-op]').forEach(b => b.addEventListener('click', () => {
     const dada = q.opciones[Number(b.dataset.op)];
     const t = e.tipos[q.tipo] || (e.tipos[q.tipo] = {ok: 0, total: 0}); t.total++; if(dada === q.buena) t.ok++;
     if(dada === q.buena) e.aciertos++; else e.falladas.push({texto: q.texto, dada: dada, buena: q.buena, src: foto.src, svg: foto.svg});
     e.i++; e.q++;
+    if(e.lista){ if(e.i < e.lista.length) mostrarPreguntaPsico(); else terminarPsico(); return; }
     if(e.q < foto.preguntas.length){ mostrarPreguntaPsico(); return; }
     e.foto++; e.q = 0;
     if(e.foto < e.fotos.length) mostrarFotoPsico(); else terminarPsico();
@@ -1530,7 +1788,7 @@ function mostrarPreguntaPsico(){
 }
 function terminarPsico(){
   const e = _psico;
-  guardarEnMapa('f11_psico', nuevoId(), {n: e.aciertos, nv: e.nivel});
+  guardarEnMapa('f11_psico', nuevoId(), e.modo === 'examen' ? {n: e.aciertos, nv: e.nivel, md: 'examen'} : {n: e.aciertos, nv: e.nivel});
   pintarSeccion('<div class="card"><h2>Resultado: ' + e.aciertos + ' / ' + PSICO_PREGUNTAS + ' · ' + fmt(e.aciertos * 0.05) + ' de 1</h2>' +
     Object.keys(e.tipos).map(k => '<div class="stat-row"><span>' + k + '</span><span><strong>' + e.tipos[k].ok + '/' + e.tipos[k].total + '</strong></span></div>').join('') +
     e.falladas.map(f => '<div class="review-item"><div>' + f.texto + '</div><div class="info-text">Pusiste ' + f.dada + ' · Era <strong>' + f.buena + '</strong></div><details><summary>Ver la imagen</summary>' + (f.svg || '<img src="' + f.src + '" alt="Foto de la pregunta" loading="lazy" style="width:100%;border-radius:8px;">') + '</details></div>').join('') +
