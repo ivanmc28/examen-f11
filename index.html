@@ -336,7 +336,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261216-230000';
+const APP_VERSION = '20261216-235900';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -1110,6 +1110,16 @@ const NUMEROS_LETRA = ['CERO','UNO','DOS','TRES','CUATRO','CINCO','SEIS','SIETE'
 // «1-0» → «CD Ribera UNO (1) – UD Molinos CERO (0)», como en el acta
 function resultadoActa(s, r){ const m = /(\d+)\s*-\s*(\d+)/.exec(r || ''); if(!m) return r || ''; const l = n => (NUMEROS_LETRA[n] || n) + ' (' + n + ')'; return s.local + ' ' + l(+m[1]) + ' – ' + s.visitante + ' ' + l(+m[2]); }
 // Saca el modelo de cada página del acta a partir de los datos del supuesto.
+// Vídeo del acta con la fórmula de la planilla: «1A. Amonestaciones. Al dorsal nºN, D. xxx, en el minuto M, por …».
+const APARTADO_INCIDENCIA = {OBS: '5. Otras observaciones o ampliaciones a las anteriores.', PUB: '3. Público.', INS: '4. Deficiencias observadas en el terreno de juego e instalaciones.'};
+const esIncidencia = j => /^(OBS|PUB|INS)\|/.test(j[1]);
+function modeloVideo(j){
+  const i = /^(OBS|PUB|INS)\|(.*)$/.exec(j[1]);
+  if(i) return APARTADO_INCIDENCIA[i[1]] + ' ' + i[2];
+  const x = /^El (?:jugador|portero) nº (\d+)(?:, D\. xxx,)? (?:del|de la) \{[LV]\} fue (amonestado|expulsado) en el minuto (\d+) (por .*)$/.exec(j[1]);
+  if(!x) return j[1];
+  return (x[2] === 'amonestado' ? '1A. Amonestaciones.' : '1B. Expulsiones.') + ' Al dorsal nº' + x[1] + ', D. xxx, en el minuto ' + x[3] + ', ' + x[4];
+}
 function modeloActa(s, jugadas){
   const m = s.modelo, pt = PORTADA_ACTA[s.id] || ['', '', ''], datos = (m.datos || []).join(' ');
   const horas = /comienzo (\d{1,2}:\d{2})/.exec(datos), h2 = /Segunda parte (\d{1,2}:\d{2})/.exec(datos);
@@ -1125,7 +1135,7 @@ function modeloActa(s, jugadas){
   }));
   const r = {portada: portada, sust: cambios.filter(c => !/^Gol/.test(c)), goles: cambios.filter(c => /^Gol/.test(c)), tarjetas: tarjetas};
   ['1A','1B','1C','2A','2B','2C','3','4','5'].forEach(k => { if(m[k]) r[k] = m[k]; });
-  jugadas.forEach((j, n) => { r['v' + (n + 1)] = [j[1].replace('{L}', 'equipo ' + (n % 2 ? 'blanco' : 'rojo')).replace('{V}', 'equipo ' + (n % 2 ? 'azul' : 'negro'))]; });
+  jugadas.forEach((j, n) => { r['v' + (n + 1)] = [modeloVideo(j)]; });
   Object.keys(r).forEach(k => { r[k] = r[k].map(conDon); });
   return r;
 }
@@ -1302,11 +1312,17 @@ const JUGADAS_ACTA = [
   ['Min. 66: el nº 5 visitante entra con los tacos al tobillo de un rival, con fuerza excesiva, en la disputa del balón.', 'El jugador nº 5, D. xxx, del {V} fue expulsado en el minuto 66 por golpear con los tacos en el tobillo a un contrario en la disputa del balón, con fuerza excesiva y poniendo en peligro su integridad física.'],
   ['Min. 72: el nº 9 local da un codazo en la cara a un rival, lejos del balón.', 'El jugador nº 9, D. xxx, del {L} fue expulsado en el minuto 72 por golpear con el codo a un contrario, sin estar el balón en disputa.'],
   ['Min. 84: el nº 8 local te dice «Eres un sinvergüenza y un ladrón» tras una decisión.', 'El jugador nº 8, D. xxx, del {L} fue expulsado en el minuto 84 por dirigirse a mí en términos ofensivos: «Eres un sinvergüenza y un ladrón».'],
-  ['Min. 90: el nº 7 visitante, amonestado en el minuto 40 por una entrada temeraria, hace otra entrada temeraria.', 'El jugador nº 7, D. xxx, del {V} fue expulsado en el minuto 90 por ser amonestado por segunda vez, por realizar una entrada de forma temeraria, después de haberlo sido en el minuto 40 por realizar una entrada de forma temeraria.']
+  ['Min. 90: el nº 7 visitante, amonestado en el minuto 40 por una entrada temeraria, hace otra entrada temeraria.', 'El jugador nº 7, D. xxx, del {V} fue expulsado en el minuto 90 por ser amonestado por segunda vez, por realizar una entrada de forma temeraria, después de haberlo sido en el minuto 40 por realizar una entrada de forma temeraria.'],
+  // Incidencias (como el VÍDEO 1 del examen): no son tarjetas; «OBS|», «PUB|» o «INS|» dicen el apartado.
+  ['Antes del comienzo, los dos equipos y el equipo arbitral forman en el centro del campo y se guarda un minuto de silencio, autorizado por la Federación, en memoria de un exjugador del club local.', 'OBS|En los prolegómenos, antes del comienzo del partido, se guardó un minuto de silencio autorizado por la RFEF en memoria de un exjugador del club local.'],
+  ['Min. 52: un aficionado salta al terreno de juego desde la grada ocupada por seguidores locales y corre hacia un jugador visitante, sin llegar a tocarle. El delegado de campo lo saca del terreno de juego. El juego se detiene 2 minutos.', 'PUB|En el minuto 52, un aficionado del equipo local saltó al terreno de juego y se dirigió hacia un jugador del equipo visitante, sin llegar a tocarle, siendo retirado por el delegado de campo. El juego estuvo detenido 2 minutos.'],
+  ['Min. 67: se apaga parte del alumbrado del campo y el juego se detiene 9 minutos, hasta que vuelve la luz.', 'INS|En el minuto 67 se produjo un fallo en el alumbrado del terreno de juego, por lo que el partido estuvo detenido 9 minutos, reanudándose una vez restablecida la iluminación.'],
+  ['Min. 80: desde la grada ocupada por seguidores locales lanzan un mechero que golpea en la cabeza al árbitro asistente nº 1, que puede continuar sin ser atendido.', 'PUB|En el minuto 80, desde la zona de la grada ocupada por aficionados del equipo local, se lanzó un mechero que impactó en la cabeza del árbitro asistente nº 1, que pudo continuar sin necesidad de asistencia.'],
 ];
 function jugadasDeActa(b){
   if(!Array.isArray(b.jugadas) || b.jugadas.length !== 5 || b.jugadas.some(i => !JUGADAS_ACTA[i]))
-    b.jugadas = shuffle(JUGADAS_ACTA.map((_, i) => i)).slice(0, 5).sort((x, y) => x - y);
+    { const idx = JUGADAS_ACTA.map((_, i) => i), inc = shuffle(idx.filter(i => esIncidencia(JUGADAS_ACTA[i])));
+      b.jugadas = inc.slice(0, 1).concat(shuffle(idx.filter(i => !esIncidencia(JUGADAS_ACTA[i]))).slice(0, 5 - Math.min(1, inc.length)).sort((x, y) => x - y)); }
   return b.jugadas.map(i => JUGADAS_ACTA[i]);
 }
 let _acta = null;
@@ -1345,7 +1361,7 @@ function leerBorradorActa(id){ const b = leerJSON('f11_acta_borrador', {}) || {}
 function enunciadoActa(s, jugadas){
   const pt = PORTADA_ACTA[s.id] || ['', '', ''], may = t => String(t).toUpperCase();
   const videos = (jugadas || []).map((j, n) => {
-    const x = /nº (\d+) del \{([LV])\} fue (amonestado|expulsado) en el minuto (\d+)/.exec(j[1]);
+    const x = /nº (\d+)(?:, D\. xxx,)? (?:del|de la) \{([LV])\} fue (amonestado|expulsado) en el minuto (\d+)/.exec(j[1]);
     const color = x ? (x[2] === 'L' ? (n % 2 ? 'blanco' : 'rojo') : (n % 2 ? 'azul' : 'negro')) : '';
     const linea = x ? 'Minuto ' + x[4] + '. ' + (x[3] === 'amonestado' ? 'Amonestación' : 'Expulsión') + ' al dorsal nº' + x[1] + ' del equipo ' + color + '.' : 'Incidencia';
     const visto = j[0].replace(/^Min\. \d+: /, '').replace(/\blocal\b/g, 'del equipo ' + (n % 2 ? 'blanco' : 'rojo')).replace(/\bvisitante\b/g, 'del equipo ' + (n % 2 ? 'azul' : 'negro'));
@@ -1380,7 +1396,7 @@ function escribirActa(id){
     APARTADOS_ACTA.map(([k, t]) => {
       const pag = PAGINAS_ACTA[k] ? '<h3 style="margin:18px 0 4px;border-bottom:2px solid currentColor;">' + PAGINAS_ACTA[k] + '</h3>' : '';
       if(k === 'portada') return pag + CAMPOS_PORTADA.map(([c, l]) => '<label for="ac_' + c + '">' + l + '</label><input type="text" id="ac_' + c + '" data-ap="' + c + '" value="' + escHtml(String(b.textos[c] || '')) + '" style="width:100%;box-sizing:border-box;">').join('');
-      if(/^v\d$/.test(k)) return pag + '<div class="explicacion-box" style="margin-top:8px;">' + jugadas[Number(k[1]) - 1][0].replace(/local/g, 'del equipo ' + (k[1] % 2 ? 'rojo' : 'blanco')).replace(/visitante/g, 'del equipo ' + (k[1] % 2 ? 'negro' : 'azul')) + '</div>' + area(k, t, 3);
+      if(/^v\d$/.test(k)) return pag + '<div class="explicacion-box" style="margin-top:8px;">' + jugadas[Number(k[1]) - 1][0].replace(/local/g, 'del equipo ' + (k[1] % 2 ? 'rojo' : 'blanco')).replace(/visitante/g, 'del equipo ' + (k[1] % 2 ? 'negro' : 'azul')) + '</div>' + area(k, t, 3).replace('spellcheck="false"', 'spellcheck="false" placeholder="Apartado (1A, 1B, 3, 4 o 5) · Al dorsal nº __, D. xxx, en el minuto __, por … (acción, forma y consecuencia)"');
       const ayuda = {sust: 'El jugador __ sustituye a __, min. __ (por equipo)', goles: 'El jugador con dorsal nº __ marcó gol en el minuto __ (por equipo)', tarjetas: 'Jugador con dorsal nº __ fue amonestado/expulsado en el minuto __ (por equipo)'}[k];
       return pag + area(k, t, k === 'tarjetas' || k === '1A' || k === '1B' ? 4 : 3).replace('spellcheck="false"', 'spellcheck="false"' + (ayuda ? ' placeholder="' + ayuda + '"' : ''));
     }).join('') +
@@ -1410,9 +1426,12 @@ function corregirActa(){
   if(modelo['5'] && !texto('5')) avisos.push('Otras observaciones está vacío y el modelo lo pide: un retraso va también ahí.');
   const vacios = videos.map((v, n) => v ? 0 : n + 1).filter(Boolean);
   if(vacios.length) avisos.push('VIDEO ' + vacios.join(', ') + ' en blanco: cada vídeo vale 0,4, no dejes ninguno.');
-  const sinMin = videos.map((v, n) => v && !/minuto/i.test(v) ? n + 1 : 0).filter(Boolean);
+  const jv = jugadasDeActa(b), inc = n => esIncidencia(jv[n] || ['', '']);
+  const sinMin = videos.map((v, n) => v && !inc(n) && !/minuto/i.test(v) ? n + 1 : 0).filter(Boolean);
   if(sinMin.length) avisos.push('Sin el minuto en VIDEO ' + sinMin.join(', ') + '.');
-  const sinDon = videos.map((v, n) => v && !/D\./.test(v) ? n + 1 : 0).filter(Boolean);
+  const sinDon = videos.map((v, n) => v && !inc(n) && !/D\./.test(v) ? n + 1 : 0).filter(Boolean);
+  const sinAp = videos.map((v, n) => v && !/^\s*(1\s*\.?\s*[AB]|[345]\s*\.|amonestaci|expulsi|p[úu]blico|otras|deficiencias)/i.test(v) ? n + 1 : 0).filter(Boolean);
+  if(sinAp.length) avisos.push('Empieza cada vídeo por su apartado (1A, 1B, 3, 4 o 5), como en la planilla: falta en VIDEO ' + sinAp.join(', ') + '.');
   if(sinDon.length) avisos.push('Falta «D. xxx» en VIDEO ' + sinDon.join(', ') + '.');
   if(/peligro su integridad|fuerza excesiva/i.test(texto('1A') + texto('2A'))) avisos.push('Has escrito «integridad física» o «fuerza excesiva» en amonestaciones: eso siempre es expulsión.');
   const puntos = k => PUNTOS_ACTA[k] || 0;
@@ -1895,13 +1914,264 @@ function repartoPsico(){
   const densas = shuffle(DENSAS.slice()).slice(0, 2).map(t => crearDensa(t));
   return shuffle(fotos.concat(densas));
 }
+// --- Psicotécnico, modo examen: reproduce la estructura de la prueba real (4 bloques, 20 preguntas) con imágenes y contenido propios ---
+// Bloque 1 (preguntas 1-6): imagen de campo, 1 min, 14 s por pregunta. Bloque 2 (7-12): contar un símbolo en una fila, 6 s.
+// Bloque 3 (13-16): 9 símbolos con número, 20 s, 7 s por pregunta. Bloque 4 (17-20): 10 tarjetas de colores, 1 min, 14 s.
+// Entre preguntas hay 3 s para marcar la respuesta (solo se ven las letras) y 5 s de aviso antes de cada bloque.
+const PSR = {mirar1: 60, preg1: 14, preg2: 6, mirar3: 20, preg3: 7, mirar4: 60, preg4: 14, aviso: 5, respuesta: 3};
+const psrAzar = l => l[Math.floor(Math.random() * l.length)];
+const psrQ = (texto, buena, opciones, tipo, extra) => Object.assign({texto: texto, buena: String(buena), opciones: opciones, tipo: tipo}, extra || {});
+// la buena y tres cifras cercanas, todas distintas
+function psrNumeros(n){
+  const c = shuffle([n - 4, n - 3, n - 2, n - 1, n + 1, n + 2, n + 3, n + 4].filter(x => x >= 0)).slice(0, 3);
+  return shuffle([n].concat(c).map(String));
+}
+const PSR_T = ['Bloque 1 · Imagen de campo', 'Bloque 2 · Contar un símbolo', 'Bloque 3 · Símbolo y número', 'Bloque 4 · Tarjetas y árbitros'];
+// ---- Bloque 1 ----
+const PSR_AJENOS = [
+  ['un balón de baloncesto', 'Un balón de baloncesto', 'del balón de baloncesto', (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="11" fill="#e8742a" stroke="#000" stroke-width="1.5"/><path d="M' + (x - 11) + ' ' + y + 'H' + (x + 11) + 'M' + x + ' ' + (y - 11) + 'V' + (y + 11) + 'M' + (x - 8) + ' ' + (y - 8) + 'Q' + (x - 2) + ' ' + y + ' ' + (x - 8) + ' ' + (y + 8) + 'M' + (x + 8) + ' ' + (y - 8) + 'Q' + (x + 2) + ' ' + y + ' ' + (x + 8) + ' ' + (y + 8) + '" stroke="#000" stroke-width="1.2" fill="none"/>'],
+  ['una guitarra acústica', 'Una guitarra acústica', 'de la guitarra', (x, y) => '<rect x="' + (x + 2) + '" y="' + (y - 2) + '" width="26" height="4" fill="#4e342e"/><rect x="' + (x + 27) + '" y="' + (y - 4) + '" width="8" height="8" fill="#212121"/><ellipse cx="' + (x - 6) + '" cy="' + y + '" rx="12" ry="10" fill="#a1662f" stroke="#000" stroke-width="1.5"/><circle cx="' + (x - 6) + '" cy="' + y + '" r="3.5" fill="#000"/>'],
+  ['una raqueta de tenis', 'Una raqueta de tenis', 'de la raqueta de tenis', (x, y) => '<rect x="' + (x + 4) + '" y="' + (y - 2) + '" width="18" height="4" fill="#333"/><ellipse cx="' + (x - 8) + '" cy="' + y + '" rx="13" ry="10" fill="#e3f2fd" fill-opacity=".5" stroke="#1565c0" stroke-width="2.5"/><path d="M' + (x - 18) + ' ' + y + 'H' + (x + 2) + 'M' + (x - 8) + ' ' + (y - 8) + 'V' + (y + 8) + '" stroke="#1565c0" stroke-width="1"/>'],
+  ['un casco de bicicleta', 'Un casco de bicicleta', 'del casco de bicicleta', (x, y) => '<path d="M' + (x - 14) + ' ' + (y + 7) + 'A14 14 0 0 1 ' + (x + 14) + ' ' + (y + 7) + 'Z" fill="#fdd835" stroke="#000" stroke-width="1.5"/><path d="M' + (x - 5) + ' ' + (y - 6) + 'L' + (x - 7) + ' ' + (y + 6) + 'M' + (x + 5) + ' ' + (y - 6) + 'L' + (x + 7) + ' ' + (y + 6) + 'M' + x + ' ' + (y - 7) + 'V' + (y + 6) + '" stroke="#000" stroke-width="1.2"/>'],
+  ['un monopatín', 'Un monopatín', 'del monopatín', (x, y) => '<rect x="' + (x - 17) + '" y="' + (y - 4) + '" width="34" height="9" rx="4" fill="#8d6e63" stroke="#000" stroke-width="1.5"/><circle cx="' + (x - 10) + '" cy="' + (y + 8) + '" r="3.5" fill="#000"/><circle cx="' + (x + 10) + '" cy="' + (y + 8) + '" r="3.5" fill="#000"/>'],
+  ['un paraguas', 'Un paraguas', 'del paraguas', (x, y) => '<path d="M' + (x - 16) + ' ' + y + 'A16 13 0 0 1 ' + (x + 16) + ' ' + y + 'Z" fill="#c62828" stroke="#000" stroke-width="1.5"/><path d="M' + x + ' ' + y + 'V' + (y + 14) + 'q0 5 -5 5" stroke="#000" stroke-width="2" fill="none"/>']
+];
+const PSR_PORTEROS = [['negro', '#212121'], ['verde', '#43a047'], ['amarillo', '#fdd835'], ['naranja', '#fb8c00'], ['rosa', '#ec407a'], ['morado', '#8e24aa']];
+const PSR_MARCAS = ['NOVA', 'ZETA', 'TURBO', 'ALBA', 'RIVO', 'MAXIMA', 'ORBE'];
+const PSR_MARCA = 'KORTEX';
+function psrJugador(x, y, c, n, eq){
+  return '<g class="jug" data-e="' + eq + '" data-n="' + n + '" data-x="' + x + '"><circle cx="' + x + '" cy="' + (y - 17) + '" r="5" fill="#e0ac86" stroke="#000"/><rect x="' + (x - 11) + '" y="' + (y - 12) + '" width="22" height="20" rx="4" fill="' + c + '" stroke="#000" stroke-width="1.2"/><rect x="' + (x - 9) + '" y="' + (y + 8) + '" width="18" height="7" fill="#fafafa" stroke="#000" stroke-width=".8"/>' +
+    '<text x="' + x + '" y="' + (y + 4) + '" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#fff" stroke="#000" stroke-width="2.5" paint-order="stroke">' + n + '</text></g>';
+}
+function psrTiempoAzar(){ return [1 + Math.floor(Math.random() * 89), 5 * Math.floor(Math.random() * 12)]; }
+function psrBloque1(){
+  const ROJO = '#e53935', AZUL = '#1e88e5', pad = n => (n < 10 ? '0' : '') + n;
+  const nRojo = 3 + Math.floor(Math.random() * 3), nAzul = 3 + Math.floor(Math.random() * 3), n = nRojo + nAzul;
+  const dorsales = shuffle(Array.from({length: 23}, (_, k) => k + 1)).slice(0, n);
+  // columnas distintas para que «el más a la derecha» no tenga dudas; el de más a la derecha queda junto al objeto ajeno
+  const colDer = 10 + Math.floor(Math.random() * 2), cols = shuffle(Array.from({length: colDer}, (_, k) => k)).slice(0, n - 1).concat([colDer]);
+  const equipos = shuffle(Array(nRojo).fill('rojo').concat(Array(nAzul).fill('azul')));
+  const ajeno = psrAzar(PSR_AJENOS), portero = psrAzar(PSR_PORTEROS);
+  const tM = psrTiempoAzar(), marcador = pad(tM[0]) + ':' + pad(tM[1]);
+  const conos = Math.floor(Math.random() * 5), marca = 2 + Math.floor(Math.random() * 4);
+  let svg = '<svg viewBox="0 0 440 300" role="img" aria-label="Imagen del estadio para memorizar" style="width:100%;display:block;border-radius:8px;">';
+  svg += '<rect width="440" height="56" fill="#37474f"/>';
+  for(let k = 0; k < 90; k++) svg += '<circle cx="' + (Math.random() * 440).toFixed(0) + '" cy="' + (4 + Math.random() * 50).toFixed(0) + '" r="2.2" fill="' + psrAzar(['#cfd8dc', '#ef9a9a', '#90caf9', '#ffe082', '#a5d6a7']) + '"/>';
+  svg += '<rect x="150" y="4" width="140" height="46" rx="4" fill="#111" stroke="#9e9e9e" stroke-width="2"/><text x="220" y="19" text-anchor="middle" font-family="Arial,sans-serif" font-size="10" fill="#bdbdbd">LOCAL ' + Math.floor(Math.random() * 4) + ' - ' + Math.floor(Math.random() * 4) + ' VISITANTE</text>' +
+    '<text class="marcador" x="220" y="43" text-anchor="middle" font-family="Courier New,monospace" font-size="24" font-weight="700" fill="#ffb300">' + marcador + '</text>';
+  const huecosMarca = shuffle([0, 1, 2, 3, 4, 5]).slice(0, marca), otras = shuffle(PSR_MARCAS.slice());
+  for(let i = 0; i < 6; i++){
+    const es = huecosMarca.indexOf(i) !== -1;
+    svg += '<g class="valla" data-m="' + (es ? 1 : 0) + '"><rect x="' + (10 + i * 70) + '" y="58" width="68" height="20" fill="' + (es ? '#00695c' : psrAzar(['#6a1b9a', '#ad1457', '#283593', '#ef6c00'])) + '"/><text x="' + (44 + i * 70) + '" y="73" text-anchor="middle" font-family="Arial,sans-serif" font-size="12" font-weight="700" fill="#fff">' + (es ? PSR_MARCA : otras[i]) + '</text></g>';
+  }
+  svg += '<rect y="80" width="440" height="20" fill="#bf8a5a"/>';
+  shuffle(Array.from({length: 10}, (_, k) => 20 + k * 42)).slice(0, conos).forEach(x => { svg += '<path class="cono" d="M' + x + ' 82L' + (x + 7) + ' 98H' + (x - 7) + 'Z" fill="#ff6f00" stroke="#000"/>'; });
+  svg += '<rect x="8" y="100" width="424" height="196" fill="#2e7d32" stroke="#fff" stroke-width="3"/>';
+  for(let k = 0; k < 6; k++) if(k % 2) svg += '<rect x="9" y="' + (101 + k * 32.5) + '" width="422" height="32.5" fill="#388e3c"/>';
+  svg += '<path d="M150 100v38h140v-38M8 200H432" stroke="#fff" stroke-width="2" fill="none"/><circle cx="220" cy="200" r="30" stroke="#fff" stroke-width="2" fill="none"/>';
+  svg += '<rect x="190" y="101" width="60" height="9" fill="none" stroke="#fff" stroke-width="2"/>';
+  svg += '<g class="portero" data-c="' + portero[0] + '"><circle cx="262" cy="108" r="5" fill="#e0ac86" stroke="#000"/><rect x="251" y="113" width="22" height="20" rx="4" fill="' + portero[1] + '" stroke="#000" stroke-width="1.2"/><rect x="253" y="133" width="18" height="7" fill="#212121"/></g>';
+  const jugadores = [];
+  cols.forEach((c, k) => {
+    const x = 28 + c * 27, y = c === colDer ? 250 : 170 + Math.floor(Math.random() * 4) * 25;
+    jugadores.push({eq: equipos[k], n: dorsales[k], x: x});
+    svg += psrJugador(x, y, equipos[k] === 'rojo' ? ROJO : AZUL, dorsales[k], equipos[k]);
+  });
+  svg += '<g class="ajeno" data-o="' + ajeno[0] + '">' + ajeno[3](386, 272) + '</g></svg>';
+  const eq = psrAzar(['rojo', 'azul']), suma = jugadores.filter(j => j.eq === eq).reduce((s, j) => s + j.n, 0);
+  const der = jugadores.reduce((a, b) => b.x > a.x ? b : a);
+  const tiempos = [marcador];
+  while(tiempos.length < 4){ const t = psrTiempoAzar(), s = pad(t[0]) + ':' + pad(t[1]); if(tiempos.indexOf(s) === -1) tiempos.push(s); }
+  const otrosAjenos = shuffle(PSR_AJENOS.filter(a => a !== ajeno)).slice(0, 3);
+  const otrosDor = shuffle(Array.from({length: 23}, (_, k) => k + 1).filter(d => d !== der.n)).slice(0, 3);
+  const otrosPort = shuffle(PSR_PORTEROS.filter(p => p !== portero)).slice(0, 3);
+  const T = PSR_T[0], P = [];
+  P.push(psrQ('¿Cuánto suman los dorsales visibles de los jugadores del equipo ' + eq + '?', suma, psrNumeros(suma), T));
+  P.push(psrQ('¿Qué tiempo exacto marca el marcador luminoso del estadio?', marcador, shuffle(tiempos), T));
+  P.push(psrQ('¿Qué objeto completamente ajeno al fútbol se encuentra tirado en la esquina inferior derecha del césped?', ajeno[1], shuffle([ajeno[1]].concat(otrosAjenos.map(a => a[1]))), T));
+  P.push(psrQ('¿Cuál es el dorsal del jugador que se encuentra más a la derecha, cerca ' + ajeno[2] + '?', 'El ' + der.n, shuffle(['El ' + der.n].concat(otrosDor.map(d => 'El ' + d))), T));
+  P.push(psrQ('¿De qué color va vestido el portero que se ve al fondo cerca de la portería?', 'De ' + portero[0], shuffle(['De ' + portero[0]].concat(otrosPort.map(p => 'De ' + p[0]))), T));
+  P.push(Math.random() < 0.5 ? psrQ('¿Cuántas veces aparece visible la palabra «' + PSR_MARCA + '»?', marca, psrNumeros(marca), T)
+    : psrQ('¿Cuántos conos aparecen fuera de los terrenos de juego?', conos, psrNumeros(conos), T));
+  return {svg: svg, preguntas: P};
+}
+// ---- Bloque 2: contar un símbolo en una fila de 12 ----
+const PSR_FLECHAS = ['M-4 0H4M1 -3L4 0L1 3', 'M0 -4V4M-3 1L0 4L3 1', 'M4 0H-4M-1 -3L-4 0L-1 3', 'M0 4V-4M-3 -1L0 -4L3 -1'];
+function psrGlifoBuscar(x, y, a, esc, atr){
+  const puntos = (cuantos, yy) => [[], [0], [-3.5, 3.5]][cuantos].map(dx => '<circle cx="' + dx + '" cy="' + yy + '" r="1.8" fill="#000"/>').join('');
+  return '<g ' + (atr || '') + ' transform="translate(' + x + ',' + y + ')' + (esc ? ' scale(' + esc + ')' : '') + '"><circle r="8" fill="none" stroke="#000" stroke-width="1.8"/><path d="' + PSR_FLECHAS[a[0]] + '" stroke="#000" stroke-width="1.6" fill="none"/>' + puntos(a[1], -13) + puntos(a[2], 13) + '</g>';
+}
+function psrBloque2(){
+  const objetivo = [Math.floor(Math.random() * 4), Math.floor(Math.random() * 3), Math.floor(Math.random() * 3)];
+  const igual = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
+  const respuestas = shuffle([0, 1, 2, 3, Math.floor(Math.random() * 4), Math.floor(Math.random() * 4)]);
+  const distinto = () => {
+    for(;;){
+      const a = objetivo.slice();
+      if(Math.random() < 0.6){ const p = Math.floor(Math.random() * 3); a[p] = (a[p] + 1 + Math.floor(Math.random() * (p ? 2 : 3))) % (p ? 3 : 4); }
+      else { a[0] = Math.floor(Math.random() * 4); a[1] = Math.floor(Math.random() * 3); a[2] = Math.floor(Math.random() * 3); }
+      if(!igual(a, objetivo)) return a;
+    }
+  };
+  const marco = (cuerpo) => '<svg viewBox="0 0 480 130" role="img" aria-label="Fila de símbolos" style="width:100%;display:block;background:#fff;border-radius:8px;">' + cuerpo + '</svg>';
+  const objetivoSvg = '<svg viewBox="0 0 120 70" role="img" aria-label="Símbolo que hay que localizar" style="width:120px;display:block;margin:0 auto;background:#fff;border-radius:8px;"><ellipse cx="60" cy="35" rx="50" ry="30" fill="none" stroke="#000" stroke-width="2"/>' + psrGlifoBuscar(60, 35, objetivo, 1.6, 'class="objetivo" data-a="' + objetivo.join(',') + '"') + '</svg>';
+  const P = respuestas.map(k => {
+    const fila = Array.from({length: 12}, () => distinto());
+    shuffle(Array.from({length: 12}, (_, i) => i)).slice(0, k).forEach(i => { fila[i] = objetivo.slice(); });
+    const cuerpo = '<ellipse cx="240" cy="30" rx="34" ry="24" fill="none" stroke="#000" stroke-width="2"/>' + psrGlifoBuscar(240, 30, objetivo, 1.3, 'class="objetivo" data-a="' + objetivo.join(',') + '"') +
+      '<rect x="10" y="64" width="460" height="56" fill="none" stroke="#000" stroke-width="2"/>' + fila.map((a, i) => psrGlifoBuscar(29 + i * 38, 92, a, 1, 'class="celda" data-a="' + a.join(',') + '"')).join('');
+    return psrQ('¿Cuántas veces aparece en la fila el símbolo del óvalo?', k, ['0', '1', '2', '3'], PSR_T[1], {svg: marco(cuerpo)});
+  });
+  return {objetivoSvg: objetivoSvg, preguntas: P};
+}
+// ---- Bloque 3: nueve símbolos con su número ----
+const PSR_SIMBOLOS = {
+  igual: 'M5 9H19M5 15H19', aspa: 'M6 6L18 18M18 6L6 18', circulo: 'M12 4a8 8 0 1 0 .01 0z', raya: 'M5 18H19', techo: 'M5 17L12 7L19 17',
+  cierra: 'M6 6H18V18H6', tinv: 'M12 6V18M5 18H19', ele: 'M7 6V18H17', copa: 'M6 8V18H18V8', te: 'M5 6H19M12 6V18', mas: 'M12 5V19M5 12H19',
+  cuadro: 'M6 6H18V18H6Z', triangulo: 'M12 5L19 18H5Z', rombo: 'M12 4L20 12L12 20L4 12Z', zigzag: 'M4 16L9 8L14 16L19 8', abre: 'M18 6H6V18H18', diag: 'M6 18L18 6', uve: 'M5 7L12 18L19 7'
+};
+const psrSimbolo = (id, tam, atr) => '<svg viewBox="0 0 24 24" width="' + tam + '" height="' + tam + '" ' + (atr || '') + ' style="vertical-align:middle;background:#fff;border-radius:4px;"><path d="' + PSR_SIMBOLOS[id] + '" stroke="#000" stroke-width="2" fill="none" stroke-linecap="square" stroke-linejoin="miter"/></svg>';
+function psrBloque3(){
+  const ids = shuffle(Object.keys(PSR_SIMBOLOS)).slice(0, 9);
+  let svg = '<svg viewBox="0 0 450 110" role="img" aria-label="Símbolos y números para memorizar" style="width:100%;display:block;background:#fff;border-radius:8px;">';
+  ids.forEach((id, i) => {
+    const x = 8 + i * 48;
+    svg += '<g class="par" data-n="' + (i + 1) + '" data-s="' + id + '"><rect x="' + x + '" y="25" width="40" height="28" fill="#fff" stroke="#000"/><text x="' + (x + 20) + '" y="46" text-anchor="middle" font-family="Arial,sans-serif" font-size="20" font-weight="700">' + (i + 1) + '</text>' +
+      '<rect x="' + x + '" y="53" width="40" height="40" fill="#fff" stroke="#000"/><g transform="translate(' + (x + 4) + ',57) scale(1.5)"><path d="' + PSR_SIMBOLOS[id] + '" stroke="#000" stroke-width="1.8" fill="none" stroke-linecap="square"/></g></g>';
+  });
+  svg += '</svg>';
+  const html = {}; ids.forEach(id => { html[id] = psrSimbolo(id, 38); });
+  const P = shuffle(Array.from({length: 9}, (_, i) => i)).slice(0, 4).map(i => {
+    const otros = shuffle(ids.filter(id => id !== ids[i])).slice(0, 3);
+    return psrQ('¿Qué símbolo corresponde al número ' + (i + 1) + '?', ids[i], shuffle([ids[i]].concat(otros)), PSR_T[2], {html: html});
+  });
+  return {svg: svg, preguntas: P};
+}
+// ---- Bloque 4: diez tarjetas de colores y dos árbitros ----
+const PSR_TARJETAS = [['rojo', '#e53935', '#fff'], ['amarillo', '#fdd835', '#000'], ['azul', '#1e88e5', '#fff'], ['verde', '#43a047', '#fff'], ['morado', '#8e24aa', '#fff'],
+  ['naranja', '#fb8c00', '#000'], ['cian', '#00acc1', '#000'], ['rosa', '#ec407a', '#fff'], ['marrón', '#6d4c41', '#fff'], ['gris', '#9e9e9e', '#000']];
+const PSR_CAMISETAS = [['Roja', '#c62828'], ['Azul', '#1565c0'], ['Amarilla', '#fdd835'], ['Negra', '#212121'], ['Verde', '#2e7d32'], ['Naranja', '#fb8c00']];
+const PSR_ORDINALES = ['La primera', 'La segunda', 'La tercera', 'La cuarta', 'La quinta', 'La sexta', 'La séptima', 'La octava', 'La novena', 'La décima'];
+const psrMay = s => s.charAt(0).toUpperCase() + s.slice(1);
+function psrBloque4(){
+  const nums = shuffle(Array.from({length: 10}, (_, k) => k + 1)), cols = shuffle(Array.from({length: 10}, (_, k) => k));
+  const tarj = nums.map((n, i) => ({pos: i, num: n, col: cols[i]}));
+  const camis = shuffle(PSR_CAMISETAS.slice()).slice(0, 2), conPing = Math.floor(Math.random() * 2);
+  let svg = '<svg viewBox="0 0 440 320" role="img" aria-label="Tarjetas y árbitros para memorizar" style="width:100%;display:block;border-radius:8px;"><rect width="440" height="320" fill="#455a64"/><rect y="200" width="440" height="120" fill="#2e7d32"/>';
+  camis.forEach((c, k) => {
+    const cx = k ? 330 : 110, lado = k ? 1 : -1, ping = k === conPing;
+    svg += '<g class="arbitro" data-c="' + c[0] + '" data-p="' + (ping ? 1 : 0) + '"><rect x="' + (cx - 58) + '" y="125" width="116" height="200" rx="18" fill="' + c[1] + '" stroke="#000"/><circle cx="' + cx + '" cy="88" r="28" fill="#e0ac86" stroke="#000"/><path d="M' + (cx - 28) + ' 82q28 -34 56 0q-28 -10 -56 0z" fill="#3e2723"/>';
+    if(ping) svg += '<path d="M' + (cx + lado * -26) + ' 84q' + (lado * 8) + ' 12 0 22M' + (cx + lado * -26) + ' 104q' + (lado * -10) + ' 14 ' + (lado * 18) + ' 18" stroke="#000" stroke-width="2.5" fill="none"/><circle cx="' + (cx + lado * -8) + '" cy="122" r="3" fill="#000"/>';
+    svg += '</g>';
+  });
+  tarj.forEach(t => {
+    const x = 40 + t.pos * 40, y = 232 + Math.abs(t.pos - 4.5) * 4, c = PSR_TARJETAS[t.col];
+    svg += '<g class="tarjeta" data-p="' + (t.pos + 1) + '" data-n="' + t.num + '" data-c="' + c[0] + '" transform="translate(' + x + ',' + y + ') rotate(' + ((t.pos - 4.5) * 6).toFixed(1) + ')"><rect x="-20" y="-34" width="40" height="68" rx="4" fill="' + c[1] + '" stroke="#fff" stroke-width="2"/><text y="-23" text-anchor="middle" font-family="Arial,sans-serif" font-size="8" font-weight="700" fill="' + c[2] + '">' + c[0].toUpperCase() + '</text>' +
+      '<text y="12" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" font-weight="700" fill="#fff" stroke="#000" stroke-width="3" paint-order="stroke">' + t.num + '</text></g>';
+  });
+  svg += '</svg>';
+  const [a, b, c] = shuffle(tarj.slice()), T = PSR_T[3], P = [];
+  P.push(psrQ('¿Qué número lleva la tarjeta de color ' + PSR_TARJETAS[a.col][0] + '?', 'El ' + a.num, shuffle(['El ' + a.num].concat(shuffle(tarj.filter(t => t !== a)).slice(0, 3).map(t => 'El ' + t.num))), T));
+  P.push(psrQ('¿De qué color es la tarjeta que tiene el número ' + b.num + '?', psrMay(PSR_TARJETAS[b.col][0]), shuffle([psrMay(PSR_TARJETAS[b.col][0])].concat(shuffle(tarj.filter(t => t !== b)).slice(0, 3).map(t => psrMay(PSR_TARJETAS[t.col][0])))), T));
+  P.push(psrQ('¿Qué posición ocupa la tarjeta ' + PSR_TARJETAS[c.col][0] + ' contando desde la izquierda?', PSR_ORDINALES[c.pos], shuffle([PSR_ORDINALES[c.pos]].concat(shuffle(tarj.filter(t => t !== c)).slice(0, 3).map(t => PSR_ORDINALES[t.pos]))), T));
+  const ca = camis[conPing][0], otras = shuffle(PSR_CAMISETAS.filter(x => x[0] !== ca)).slice(0, 3).map(x => x[0]);
+  P.push(psrQ('¿De qué color es la camiseta del árbitro que lleva el pinganillo?', ca, shuffle([ca].concat(otras)), T));
+  return {svg: svg, preguntas: P};
+}
+// ---- Examen completo: lista de etapas (aviso de bloque, imagen a memorizar, pregunta) ----
+function crearExamenReal(){
+  const b1 = psrBloque1(), b2 = psrBloque2(), b3 = psrBloque3(), b4 = psrBloque4(), et = [], preguntas = [];
+  const preg = (b, seg) => b.preguntas.forEach(q => { preguntas.push(q); et.push({k: 'preg', q: q, seg: seg}); });
+  et.push({k: 'intro', b: 1, texto: 'En las primeras 6 preguntas verás una imagen que tendrás que observar y memorizar durante 1 minuto. Después responderás sobre los detalles que hayas retenido. Tienes 14 segundos por pregunta y solo una opción es correcta.'});
+  et.push({k: 'mirar', seg: PSR.mirar1, svg: b1.svg, titulo: 'Observa y memoriza'}); preg(b1, PSR.preg1);
+  et.push({k: 'intro', b: 2, svg: b2.objetivoSvg, texto: 'En cada una de las 6 preguntas siguientes aparece una fila de símbolos. Tienes que contar cuántas veces aparece el símbolo de la imagen (el mismo en todas): 0, 1, 2 o 3 veces. Tienes 6 segundos por pregunta.'});
+  preg(b2, PSR.preg2);
+  et.push({k: 'intro', b: 3, texto: 'En las 4 preguntas siguientes verás durante 20 segundos nueve símbolos numerados. Después tendrás que decir qué símbolo corresponde a un número. Tienes 7 segundos por pregunta.'});
+  et.push({k: 'mirar', seg: PSR.mirar3, svg: b3.svg, titulo: 'Observa y memoriza'}); preg(b3, PSR.preg3);
+  et.push({k: 'intro', b: 4, texto: 'En las 4 últimas preguntas verás una imagen durante 1 minuto. Después responderás sobre sus detalles. Tienes 14 segundos por pregunta (el enunciado oficial no indica el tiempo de este bloque).'});
+  et.push({k: 'mirar', seg: PSR.mirar4, svg: b4.svg, titulo: 'Observa y memoriza'}); preg(b4, PSR.preg4);
+  return {etapas: et, preguntas: preguntas};
+}
+// fin psico examen
+// pantallas del modo examen: aviso de bloque (5 s), imagen, pregunta con cuenta atrás (tiempo del bloque + 3 s para marcar)
+function psrSiguiente(){
+  const e = _psico; if(!e || !e.real) return;
+  e.k++;
+  if(e.k >= e.etapas.length){ terminarPsico(); return; }
+  const s = e.etapas[e.k];
+  (s.k === 'intro' ? psrIntro : s.k === 'mirar' ? psrMirar : psrPregunta)(s);
+}
+function psrIntro(s){
+  const e = _psico;
+  if(!pintarSeccion('<div class="card" id="pCaja"><span class="badge">Bloque ' + s.b + ' / 4</span><h2 style="margin-top:8px;">Instrucciones</h2><div class="info-text">' + s.texto + '</div>' + (s.svg ? '<div style="margin:10px 0;">' + s.svg + '</div>' : '') +
+    '<div class="info-text">Entre preguntas tienes 3 segundos para marcar la respuesta: solo verás las letras A-D.</div><button type="button" class="btn-primary btn-lg" id="pComenzar" style="width:100%;margin-top:10px;">COMENZAR</button></div>')) return;
+  const caja = document.getElementById('pCaja');
+  document.getElementById('pComenzar').addEventListener('click', () => {
+    let quedan = PSR.aviso;
+    caja.innerHTML = '<div class="enunciado" style="text-align:center;padding:30px 0;">El test comienza en <strong id="pCuenta">' + quedan + '</strong> s<br>Suerte</div>';
+    const tic = setInterval(() => {
+      if(_psico !== e || document.getElementById('pCaja') !== caja){ clearInterval(tic); return; }
+      quedan--;
+      if(quedan > 0){ document.getElementById('pCuenta').textContent = quedan; return; }
+      clearInterval(tic); psrSiguiente();
+    }, 1000);
+  });
+}
+function psrMirar(s){
+  const e = _psico;
+  let quedan = s.seg;
+  if(!pintarSeccion('<div class="card" id="pCaja"><span class="badge">' + s.titulo + '</span> <span class="badge" id="pReloj">' + quedan + ' s</span>' +
+    '<div style="overflow:auto;margin-top:10px;"><div id="pFoto" style="width:100%;cursor:zoom-in;">' + s.svg + '</div></div><div class="info-text">Toca la imagen para ampliarla y arrastra para recorrerla.</div></div>')) return;
+  const caja = document.getElementById('pCaja'), marco = document.getElementById('pFoto');
+  marco.addEventListener('click', () => { const grande = marco.style.width === '100%'; marco.style.width = grande ? '170%' : '100%'; marco.style.cursor = grande ? 'zoom-out' : 'zoom-in'; });
+  const tic = setInterval(() => {
+    if(_psico !== e || document.getElementById('pCaja') !== caja){ clearInterval(tic); return; }
+    quedan--;
+    if(quedan > 0){ document.getElementById('pReloj').textContent = quedan + ' s'; return; }
+    clearInterval(tic); psrSiguiente();
+  }, 1000);
+}
+function psrOpcion(q, o){ return q.html && q.html[o] ? q.html[o] : o; }
+function psrPregunta(s){
+  const e = _psico, q = s.q;
+  let fase = 'q', quedan = s.seg, sel = null;
+  const letras = () => q.opciones.map((o, j) => '<button class="opcion' + (sel === j ? ' selected' : '') + '" data-op="' + j + '" style="margin-bottom:0;">' + 'ABCD'.charAt(j) + '</button>').join('');
+  const cuerpo = () => fase === 'q'
+    ? '<span class="badge">Pregunta ' + (e.i + 1) + ' / ' + PSICO_PREGUNTAS + '</span> <span class="badge" id="pReloj" style="font-size:1.05rem;"></span>' + (q.svg ? '<div style="margin:10px 0;">' + q.svg + '</div>' : '') + '<div class="enunciado">' + q.texto + '</div>' +
+      q.opciones.map((o, j) => '<button class="opcion' + (sel === j ? ' selected' : '') + '" data-op="' + j + '">' + 'ABCD'.charAt(j) + ') ' + psrOpcion(q, o) + '</button>').join('')
+    : '<span class="badge">Pregunta ' + (e.i + 1) + ' / ' + PSICO_PREGUNTAS + '</span> <span class="badge" id="pReloj" style="font-size:1.05rem;"></span><div class="enunciado" style="text-align:center;padding:14px 0;">RESPONDE</div><div style="display:grid;grid-template-columns:repeat(' + q.opciones.length + ',1fr);gap:8px;">' + letras() + '</div>';
+  if(!pintarSeccion('<div class="card" id="pCaja"></div>')) return;
+  const caja = document.getElementById('pCaja');
+  const pinta = () => { caja.innerHTML = cuerpo(); document.getElementById('pReloj').textContent = quedan + ' s'; };
+  caja.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-op]'); if(!b) return;
+    sel = Number(b.dataset.op); pinta();
+  });
+  pinta();
+  const tic = setInterval(() => {
+    if(_psico !== e || document.getElementById('pCaja') !== caja){ clearInterval(tic); return; }
+    quedan--;
+    if(quedan > 0){ document.getElementById('pReloj').textContent = quedan + ' s'; return; }
+    if(fase === 'q'){ fase = 'r'; quedan = PSR.respuesta; pinta(); return; }
+    clearInterval(tic);
+    psrContestar(q, sel === null ? null : q.opciones[sel], sel);
+  }, 1000);
+}
+function psrContestar(q, dada, indice){
+  const e = _psico, ok = dada === q.buena;
+  const t = e.tipos[q.tipo] || (e.tipos[q.tipo] = {ok: 0, total: 0}); t.total++; if(ok) t.ok++;
+  e.hoja.push({mia: indice === null ? '—' : 'ABCD'.charAt(indice), buena: 'ABCD'.charAt(q.opciones.indexOf(q.buena)), ok: ok});
+  if(ok) e.aciertos++; else e.falladas.push({texto: q.texto, dada: dada === null ? 'Sin respuesta' : dada, buena: q.buena, qsvg: q.svg, html: q.html});
+  e.i++;
+  psrSiguiente();
+}
 function renderPsico(){
   _psico = null;
   const hist = resultadosMapa('f11_psico').slice(0, 15).map(r => '<div class="stat-row"><span>' + fechaCorta(r.t) + (PSICO_NIVELES[r.nv] ? ' · ' + PSICO_NIVELES[r.nv].nombre : '') + (r.md === 'examen' ? ' · Examen' : '') + '</span><span><strong>' + numeroSeguro(r.n) + '/' + PSICO_PREGUNTAS + '</strong> · ' + fmt(numeroSeguro(r.n) * 0.05) + ' de 1</span></div>').join('') || '<div class="info-text">Todavía no has hecho ninguno.</div>';
-  if(!pintarSeccion('<div class="card"><h2>🧠 Psicotécnico</h2><div class="info-text">Miras una imagen con muchos detalles, te quedas con todo lo que puedas y luego respondes de memoria. 4 imágenes, ' + PSICO_PREGUNTAS + ' preguntas.</div>' +
-    '<label for="pNivel">Dificultad (campos dibujados)</label><select id="pNivel">' + Object.keys(PSICO_NIVELES).map(k => '<option value="' + k + '"' + (k === nivelPsico() ? ' selected' : '') + '>' + PSICO_NIVELES[k].nombre + '</option>').join('') + '</select>' +
-    '<label for="pModo">Modo</label><select id="pModo"><option value="practica"' + (modoPsico() === 'practica' ? ' selected' : '') + '>Práctica: miro una imagen y respondo sus 5 preguntas</option><option value="examen"' + (modoPsico() === 'examen' ? ' selected' : '') + '>Examen: miro las 4 imágenes y respondo las 20 seguidas</option></select>' +
-    '<label for="pSeg">Segundos para mirar cada imagen</label><select id="pSeg">' + PSICO_SEGUNDOS.map(n => '<option value="' + n + '"' + (n === segundosPsico() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' +
+  if(!pintarSeccion('<div class="card"><h2>🧠 Psicotécnico</h2><div class="info-text">Miras una imagen con muchos detalles, te quedas con todo lo que puedas y luego respondes de memoria. 4 imágenes, ' + PSICO_PREGUNTAS + ' preguntas. El modo examen reproduce la prueba real: 4 bloques (imagen de campo, contar un símbolo, símbolo y número, tarjetas), 1 minuto de memorización, 14 s por pregunta con cuenta atrás y 3 s para marcar.</div>' +
+    '<label for="pNivel">Dificultad (campos dibujados, solo práctica)</label><select id="pNivel">' + Object.keys(PSICO_NIVELES).map(k => '<option value="' + k + '"' + (k === nivelPsico() ? ' selected' : '') + '>' + PSICO_NIVELES[k].nombre + '</option>').join('') + '</select>' +
+    '<label for="pModo">Modo</label><select id="pModo"><option value="practica"' + (modoPsico() === 'practica' ? ' selected' : '') + '>Práctica: miro una imagen y respondo sus 5 preguntas</option><option value="examen"' + (modoPsico() === 'examen' ? ' selected' : '') + '>Examen real: 4 bloques, 20 preguntas y los tiempos de la prueba</option></select>' +
+    '<label for="pSeg">Segundos para mirar cada imagen (solo práctica)</label><select id="pSeg">' + PSICO_SEGUNDOS.map(n => '<option value="' + n + '"' + (n === segundosPsico() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' +
     '<button type="button" class="btn-primary btn-lg" id="pEmpezar" style="width:100%;margin-top:12px;">EMPEZAR</button></div>' +
     '<div class="card"><details><summary><strong>Cómo mirar el minuto</strong></summary><ol style="padding-left:20px;">' +
     ['0–20 s: cuenta por tipo y color, primero el campo de arriba y luego el de abajo.', '20–35 s: dentro y fuera de las líneas, mitad izquierda y derecha.', '35–50 s: números y textos: dorsales, marcador, minuto, publicidad.', '50–60 s: cierra los ojos, repítelo y mira solo lo que dudes.']
@@ -1912,9 +2182,11 @@ function renderPsico(){
   document.getElementById('pSeg').addEventListener('change', ev => guardarJSON('f11_psico_seg', Number(ev.target.value)));
   document.getElementById('pModo').addEventListener('change', ev => guardarJSON('f11_psico_modo', ev.target.value));
   document.getElementById('pEmpezar').addEventListener('click', () => {
-    _psico = {i: 0, foto: 0, q: 0, aciertos: 0, nivel: nivelPsico(), modo: modoPsico(), tipos: {}, seg: segundosPsico(), fotos: repartoPsico(), falladas: [], hoja: []};
-    // en el modo examen se ven las cuatro imágenes y después se responden las 20 preguntas seguidas
-    if(_psico.modo === 'examen') _psico.lista = _psico.fotos.reduce((l, f) => l.concat(f.preguntas.map(q => ({q: q, foto: f}))), []);
+    if(modoPsico() === 'examen'){
+      _psico = Object.assign({i: 0, k: -1, aciertos: 0, nivel: nivelPsico(), modo: 'examen', tipos: {}, falladas: [], hoja: [], real: true}, crearExamenReal());
+      psrSiguiente(); return;
+    }
+    _psico = {i: 0, foto: 0, q: 0, aciertos: 0, nivel: nivelPsico(), modo: 'practica', tipos: {}, seg: segundosPsico(), fotos: repartoPsico(), falladas: [], hoja: []};
     mostrarFotoPsico();
   });
 }
@@ -1964,7 +2236,7 @@ function terminarPsico(){
   guardarEnMapa('f11_psico', nuevoId(), e.modo === 'examen' ? {n: e.aciertos, nv: e.nivel, md: 'examen'} : {n: e.aciertos, nv: e.nivel});
   pintarSeccion('<div class="card">' + hojaOficialHtml('PSICOTECNICO', e.aciertos, PSICO_PREGUNTAS, e.aciertos * 0.05, 2, e.hoja || []) + '<h3>Desglose por tipos</h3>' +
     Object.keys(e.tipos).map(k => '<div class="stat-row"><span>' + k + '</span><span><strong>' + e.tipos[k].ok + '/' + e.tipos[k].total + '</strong></span></div>').join('') +
-    e.falladas.map(f => '<div class="review-item"><div>' + f.texto + '</div><div class="info-text">Pusiste ' + f.dada + ' · Era <strong>' + f.buena + '</strong></div><details><summary>Ver la imagen</summary>' + (f.svg || '<img src="' + f.src + '" alt="Foto de la pregunta" loading="lazy" style="width:100%;border-radius:8px;">') + '</details></div>').join('') +
+    e.falladas.map(f => '<div class="review-item"><div>' + f.texto + '</div><div class="info-text">Pusiste ' + psrOpcion(f, f.dada) + ' · Era <strong>' + psrOpcion(f, f.buena) + '</strong></div>' + (f.qsvg ? '<div style="margin-top:6px;">' + f.qsvg + '</div>' : '') + (f.svg || f.src ? '<details><summary>Ver la imagen</summary>' + (f.svg || '<img src="' + f.src + '" alt="Foto de la pregunta" loading="lazy" style="width:100%;border-radius:8px;">') + '</details>' : '') + '</div>').join('') +
     '<button type="button" class="btn-primary" id="pOtra" style="width:100%;margin-top:10px;">VOLVER</button></div>');
   document.getElementById('pOtra').addEventListener('click', renderPsico);
 }
