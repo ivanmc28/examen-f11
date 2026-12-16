@@ -171,6 +171,13 @@ mark{background:var(--amber-bg);color:inherit;border-radius:3px;padding:0 1px;}
 }
 /* Hoja de respuestas con el formato del examen (siempre clara, como el papel) */
 .hoja-oficial{background:#fff;color:#000;border:1px solid #000;padding:12px;margin:12px auto;max-width:560px;box-sizing:border-box;font-size:.92rem;}
+.hoja-enun{font-family:Calibri,Arial,sans-serif;line-height:1.35;max-width:640px;}
+.hoja-enun-tit{text-align:center;font-weight:700;text-decoration:underline;margin:10px 0 6px;}
+.hoja-enun-par{text-align:center;font-weight:700;margin-bottom:8px;}
+.hoja-vid{margin:6px 0;}
+.hoja-vid em{font-size:.8rem;color:#444;}
+.hoja-enun-hechos{padding-left:22px;text-align:justify;}
+.hoja-enun-hechos li{margin:6px 0;}
 .hoja-cab{display:flex;justify-content:space-between;gap:8px;font-weight:700;margin-bottom:2px;}
 .hoja-sub{font-size:.75rem;color:#444;margin-bottom:10px;}
 .hoja-nota{border:3px double #000;text-align:center;font-weight:700;padding:6px 4px;margin:10px auto;max-width:300px;}
@@ -329,7 +336,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261216-180000';
+const APP_VERSION = '20261216-210000';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -1288,9 +1295,28 @@ function renderActa(){
   app.querySelectorAll('[data-sup]').forEach(b => b.addEventListener('click', () => escribirActa(b.dataset.sup)));
 }
 function leerBorradorActa(id){ const b = leerJSON('f11_acta_borrador', {}) || {}; return b[id] || {textos: {}, inicio: Date.now()}; }
-function enunciadoActa(s){
-  const pt = PORTADA_ACTA[s.id] || ['', '', ''];
-  return '<div class="explicacion-box" style="margin-bottom:12px;"><strong>' + s.local + ' (local) – ' + s.visitante + ' (visitante). Hora fijada: ' + s.hora + '.</strong><br>Partido del ' + pt[0] + ', en ' + pt[1] + ' (' + pt[2] + ').<ul style="margin:8px 0 0;padding-left:18px;">' + s.hechos.map(h => '<li>' + h + '</li>').join('') + '</ul></div>';
+// Enunciado con la forma de la hoja del examen: cabecera del partido, «JUGADAS DE VÍDEO» (VÍDEO 1-5 con minuto,
+// sanción, dorsal y color) y los hechos numerados «N. Minuto X. …». Como aquí no hay vídeo, debajo de cada uno va lo que se vería.
+function enunciadoActa(s, jugadas){
+  const pt = PORTADA_ACTA[s.id] || ['', '', ''], may = t => String(t).toUpperCase();
+  const videos = (jugadas || []).map((j, n) => {
+    const x = /nº (\d+) del \{([LV])\} fue (amonestado|expulsado) en el minuto (\d+)/.exec(j[1]);
+    const color = x ? (x[2] === 'L' ? (n % 2 ? 'blanco' : 'rojo') : (n % 2 ? 'azul' : 'negro')) : '';
+    const linea = x ? 'Minuto ' + x[4] + '. ' + (x[3] === 'amonestado' ? 'Amonestación' : 'Expulsión') + ' al dorsal nº' + x[1] + ' del equipo ' + color + '.' : 'Incidencia';
+    const visto = j[0].replace(/^Min\. \d+: /, '').replace(/\blocal\b/g, 'del equipo ' + (n % 2 ? 'blanco' : 'rojo')).replace(/\bvisitante\b/g, 'del equipo ' + (n % 2 ? 'azul' : 'negro'));
+    return '<p class="hoja-vid"><u>VÍDEO ' + (n + 1) + '</u><br><strong>' + linea + '</strong><br><em>(En el vídeo: ' + visto + ')</em></p>';
+  }).join('');
+  const hechos = s.hechos.map((h, i) => {
+    let t = h.replace(/nº (\d+) local\b/g, 'nº$1 del ' + may(s.local)).replace(/nº (\d+) visitante\b/g, 'nº$1 del ' + may(s.visitante));
+    const m = /^Min\. (\d+):\s*(.*)$/.exec(t), d = /^(Descanso)\b[\s:.,]*(.*)$/.exec(t);
+    if(m) t = '<strong><u>Minuto ' + m[1] + '.</u></strong> ' + m[2].charAt(0).toUpperCase() + m[2].slice(1);
+    else if(d) t = '<strong><u>Descanso.</u></strong> ' + d[2];
+    return '<li>' + t + '</li>';
+  }).join('');
+  return '<div class="hoja-oficial hoja-enun"><div class="hoja-enun-tit">EXAMEN REDACCIÓN DE ACTAS</div>' +
+    '<div class="hoja-enun-par">Partido: ' + may(s.local) + ' – ' + may(s.visitante) + '<br>Celebrado en ' + may(pt[1]) + ', el ' + pt[0] + ' a las ' + s.hora + ' horas.</div>' +
+    (videos ? '<div class="hoja-enun-tit">JUGADAS DE VÍDEO.</div>' + videos : '') +
+    '<ol class="hoja-enun-hechos">' + hechos + '</ol></div>';
 }
 function escribirActa(id){
   const s = SUPUESTOS_ACTA.find(x => x.id === id); if(!s) return;
@@ -1304,7 +1330,7 @@ function escribirActa(id){
   guardar();
   const area = (k, t, filas) => '<label for="ac_' + k + '">' + t + '</label><textarea id="ac_' + k + '" data-ap="' + k + '" rows="' + filas + '" spellcheck="false" style="width:100%;box-sizing:border-box;">' + escHtml(String(b.textos[k] || '')) + '</textarea>';
   if(!pintarSeccion('<div id="acReloj" style="position:sticky;top:0;z-index:5;background:var(--primary);color:#fff;border-radius:8px;padding:6px 10px;margin-bottom:8px;text-align:center;font-weight:700;"></div>' +
-    '<div class="card"><h2>' + s.titulo + '</h2>' + enunciadoActa(s) +
+    '<div class="card"><h2>' + s.titulo + '</h2>' + enunciadoActa(s, jugadas) +
     APARTADOS_ACTA.map(([k, t]) => {
       const pag = PAGINAS_ACTA[k] ? '<h3 style="margin:18px 0 4px;border-bottom:2px solid currentColor;">' + PAGINAS_ACTA[k] + '</h3>' : '';
       if(k === 'portada') return pag + CAMPOS_PORTADA.map(([c, l]) => '<label for="ac_' + c + '">' + l + '</label><input type="text" id="ac_' + c + '" data-ap="' + c + '" value="' + escHtml(String(b.textos[c] || '')) + '" style="width:100%;box-sizing:border-box;">').join('');
@@ -1346,7 +1372,7 @@ function corregirActa(){
   const puntos = k => PUNTOS_ACTA[k] || 0;
   if(!pintarSeccion('<div class="card"><h2>Corrección · ' + s.titulo + '</h2><div class="info-text">Marca cada frase del modelo que tengas bien: quién, dorsal, equipo, minuto, motivo y en su apartado. Las tildes también cuentan. Al lado de cada apartado ves lo que vale en la planilla.</div>' +
     avisos.map(a => '<div class="error-box" style="margin-top:8px;">⚠ ' + a + '</div>').join('') +
-    (s.trampas ? '<details style="margin:10px 0;"><summary><strong>Trampas de este supuesto</strong></summary><ul style="padding-left:18px;">' + s.trampas.map(t => '<li>' + t + '</li>').join('') + '</ul></details>' : '') + enunciadoActa(s) +
+    (s.trampas ? '<details style="margin:10px 0;"><summary><strong>Trampas de este supuesto</strong></summary><ul style="padding-left:18px;">' + s.trampas.map(t => '<li>' + t + '</li>').join('') + '</ul></details>' : '') + enunciadoActa(s, jugadasDeActa(b)) +
     APARTADOS_ACTA.map(([k, t]) => {
       const tuyo = texto(k), mod = modelo[k] || [];
       if(!tuyo && !mod.length) return '';
