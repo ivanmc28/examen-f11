@@ -169,6 +169,29 @@ mark{background:var(--amber-bg);color:inherit;border-radius:3px;padding:0 1px;}
   .progress-grid button{width:44px;height:44px;font-size:.9rem;}
   .solo-teclado{display:none;}
 }
+/* Hoja de respuestas con el formato del examen (siempre clara, como el papel) */
+.hoja-oficial{background:#fff;color:#000;border:1px solid #000;padding:12px;margin:12px auto;max-width:560px;box-sizing:border-box;font-size:.92rem;}
+.hoja-cab{display:flex;justify-content:space-between;gap:8px;font-weight:700;margin-bottom:2px;}
+.hoja-sub{font-size:.75rem;color:#444;margin-bottom:10px;}
+.hoja-nota{border:3px double #000;text-align:center;font-weight:700;padding:6px 4px;margin:10px auto;max-width:300px;}
+.hoja-config{background:#e6e6e6;border:1px solid #000;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px;margin:10px 0;font-size:.78rem;}
+.hoja-config h4{margin:0 0 4px;font-size:.78rem;}
+.hoja-config .hoja-grupo{margin-bottom:4px;font-weight:700;}
+.hoja-op{display:flex;align-items:stretch;margin:2px 0;}
+.hoja-op b{border:1px solid #000;background:#fff;min-width:20px;text-align:center;padding:0 3px;}
+.hoja-op span{padding:0 0 0 5px;align-self:center;}
+.hoja-tabla{border-collapse:collapse;margin:10px auto;width:100%;max-width:520px;}
+.hoja-tabla th,.hoja-tabla td{border:1px solid #000;padding:3px 6px;text-align:center;color:#000;}
+.hoja-tabla th{background:#fff;}
+.hoja-tabla tr.hoja-ok td{background:#d9f9d9;}
+.hoja-tabla tr.hoja-mal td{background:#fcc9c9;}
+.hoja-conf-det{margin:8px 0;}
+.hoja-conf-det>summary{cursor:pointer;font-weight:700;}
+@media (max-width:480px){
+  .hoja-oficial{padding:8px;}
+  .hoja-config{grid-template-columns:1fr;}
+  .hoja-tabla th,.hoja-tabla td{padding:3px 3px;font-size:.85rem;}
+}
 </style>
 </head>
 <body>
@@ -306,7 +329,7 @@ function avanzarExamen(){
   else finalizarExamen();
 }
 
-const APP_VERSION = '20261216-120000';
+const APP_VERSION = '20261216-180000';
 const app = document.getElementById('app');
 // La barra de descarga de documentos solo se muestra en la pantalla de inicio.
 function mostrarDocsBar(si){ const d = document.getElementById('docsBar'); if(d) d.classList.toggle('hidden', !si); }
@@ -1064,8 +1087,41 @@ function pintarPreguntaIngles(){
 
 // --- Acta ---
 // Supuestos inventados. Los apartados siguen el orden del acta; el modelo es orientativo y la corrección la marca el usuario.
-const APARTADOS_ACTA = [['v','Redacción de las 5 jugadas'],['datos','Portada: horas y resultado'],['cambios','Sustituciones y goles'],['1A','1.A Jugadores · amonestaciones'],['1B','1.B Jugadores · expulsiones'],['1C','1.C Jugadores · otras incidencias'],
-  ['2A','2.A Técnicos y dirigentes · amonestaciones'],['2B','2.B Técnicos y dirigentes · expulsiones'],['2C','2.C Técnicos y dirigentes · otras incidencias'],['3','3. Público'],['4','4. Deficiencias'],['5','5. Otras observaciones']];
+// Mismo orden y títulos que el acta oficial: pág. 1 portada, pág. 2 sustituciones, goles y tarjetas, pág. 3 incidencias, pág. 4 vídeos.
+const APARTADOS_ACTA = [['portada','Portada'],['sust','SUSTITUCIONES EFECTUADAS'],['goles','GOLES MARCADOS'],['tarjetas','TARJETAS'],
+  ['1A','1.- JUGADORES · A.- AMONESTACIONES'],['1B','1.- JUGADORES · B.- EXPULSIONES'],['1C','1.- JUGADORES · C.- OTRAS INCIDENCIAS'],
+  ['2A','2.- DIRIGENTES Y TÉCNICOS · A.- AMONESTACIONES'],['2B','2.- DIRIGENTES Y TÉCNICOS · B.- EXPULSIONES'],['2C','2.- DIRIGENTES Y TÉCNICOS · C.- OTRAS INCIDENCIAS'],
+  ['3','3.- PÚBLICO'],['4','4.- DEFICIENCIAS OBSERVADAS EN EL TERRENO DE JUEGO E INSTALACIONES'],['5','5.- OTRAS OBSERVACIONES O AMPLIACIONES A LAS ANTERIORES'],
+  ['v1','VIDEO 1'],['v2','VIDEO 2'],['v3','VIDEO 3'],['v4','VIDEO 4'],['v5','VIDEO 5']];
+const PAGINAS_ACTA = {portada: 'PÁGINA 1', sust: 'PÁGINA 2', '1A': 'PÁGINA 3 · INCIDENCIAS', v1: 'PÁGINA 4 · VIDEOS'};
+// Portada de cada supuesto (inventada). En el acta va la fecha y el lugar del partido, no los del examen.
+const PORTADA_ACTA = {a1: ['14 de septiembre de 2026', 'Ribera', 'Campo Municipal de Ribera'], a2: ['27 de septiembre de 2026', 'Los Llanos', 'Estadio Municipal Los Llanos'],
+  a3: ['5 de octubre de 2026', 'Salinas', 'Campo Municipal de Salinas'], a4: ['18 de octubre de 2026', 'Olivares', 'Campo Municipal de Olivares'],
+  a5: ['1 de noviembre de 2026', 'Arroyal', 'Campo de Fútbol de Arroyal'], a6: ['15 de noviembre de 2026', 'Cerro Alto', 'Ciudad Deportiva de Cerro Alto']};
+const CAMPOS_PORTADA = [['p_fecha','ACTA del partido celebrado el'],['p_lugar',', en'],['p_campo','Campo'],['p_desc','RESULTADO · PRIMER TIEMPO'],['p_final','RESULTADO · FINAL'],['p_h1','Hora de comienzo · 1.ª Parte'],['p_h2','Hora de comienzo · 2.ª Parte']];
+const NUMEROS_LETRA = ['CERO','UNO','DOS','TRES','CUATRO','CINCO','SEIS','SIETE','OCHO','NUEVE','DIEZ'];
+// «1-0» → «CD Ribera UNO (1) – UD Molinos CERO (0)», como en el acta
+function resultadoActa(s, r){ const m = /(\d+)\s*-\s*(\d+)/.exec(r || ''); if(!m) return r || ''; const l = n => (NUMEROS_LETRA[n] || n) + ' (' + n + ')'; return s.local + ' ' + l(+m[1]) + ' – ' + s.visitante + ' ' + l(+m[2]); }
+// Saca el modelo de cada página del acta a partir de los datos del supuesto.
+function modeloActa(s, jugadas){
+  const m = s.modelo, pt = PORTADA_ACTA[s.id] || ['', '', ''], datos = (m.datos || []).join(' ');
+  const horas = /comienzo (\d{1,2}:\d{2})/.exec(datos), h2 = /Segunda parte (\d{1,2}:\d{2})/.exec(datos);
+  const res = /Descanso(?: y final)?: [^\d]*?(\d+)[^\d]+(\d+)\.(?: Final: (\d+)-(\d+))?/.exec(datos);
+  const portada = ['Partido celebrado el ' + pt[0] + ', en ' + pt[1] + '. Campo: ' + pt[2] + '.'];
+  if(res){ const d = res[1] + '-' + res[2], f = res[3] !== undefined ? res[3] + '-' + res[4] : d;
+    portada.push('Primer tiempo: ' + resultadoActa(s, d) + '. Final: ' + resultadoActa(s, f) + '.'); }
+  if(horas) portada.push('Hora de comienzo: 1.ª parte ' + horas[1] + (h2 ? '; 2.ª parte ' + h2[1] : '') + '.');
+  const cambios = m.cambios || [], tarjetas = [];
+  ['1A', '1B', '2A', '2B'].forEach(k => (m[k] || []).forEach(f => {
+    const x = /^El (jugador|portero|entrenador|delegado)(?: nº (\d+))?.*? (?:del|de la) (.+?) fue (amonestado|expulsado) en el minuto (\d+)/.exec(f);
+    if(x) tarjetas.push(x[3].replace(' (indica su dorsal)', '') + ': ' + (x[2] ? 'jugador con dorsal nº ' + x[2] : x[1]) + ' fue ' + x[4] + ' en el minuto ' + x[5] + '.');
+  }));
+  const r = {portada: portada, sust: cambios.filter(c => !/^Gol/.test(c)), goles: cambios.filter(c => /^Gol/.test(c)), tarjetas: tarjetas};
+  ['1A','1B','1C','2A','2B','2C','3','4','5'].forEach(k => { if(m[k]) r[k] = m[k]; });
+  jugadas.forEach((j, n) => { r['v' + (n + 1)] = [j[1].replace('{L}', 'equipo ' + (n % 2 ? 'blanco' : 'rojo')).replace('{V}', 'equipo ' + (n % 2 ? 'azul' : 'negro'))]; });
+  Object.keys(r).forEach(k => { r[k] = r[k].map(conDon); });
+  return r;
+}
 const SUPUESTOS_ACTA = [
  {id:'a1', titulo:'Retraso, tarjetas habituales y ocasión de gol', local:'CD Ribera', visitante:'UD Molinos', hora:'17:00',
   hechos:['El partido no empieza hasta las 17:15 porque el autobús del equipo visitante ha sufrido una avería. Te lo comunica su delegado a las 16:30.',
@@ -1205,7 +1261,7 @@ let _acta = null;
 // Todas las frases llevan «D. xxx» tras el dorsal, como pide la planilla.
 const conDon = f => f.replace(/^(El (?:jugador|portero) nº \d+)(?!, D\.)( del| de la)/, '$1, D. xxx,$2').replace(/^(El (?:entrenador|delegado))( del| de la)/, '$1, D. xxx,$2');
 // Puntos de la planilla oficial: vídeos 0,4; cada tarjeta, público y otras observaciones 0,25. El resto no puntúa.
-const PUNTOS_ACTA = {v: 0.4, '1A': 0.25, '1B': 0.25, '2A': 0.25, '2B': 0.25, '3': 0.25, '5': 0.25};
+const PUNTOS_ACTA = {v1: 0.4, v2: 0.4, v3: 0.4, v4: 0.4, v5: 0.4, '1A': 0.25, '1B': 0.25, '2A': 0.25, '2B': 0.25, '3': 0.25, '5': 0.25};
 const CLAVES_ACTA = ['Cada incidencia es todo o nada: dorsal, D. xxx, equipo, minuto y el motivo exacto con la fórmula de la Regla 12.',
   '«Poner en peligro la integridad física» o «fuerza excesiva» siempre es expulsión. «Temeraria» es amonestación.',
   '«Contraviene la Regla 13 / 15 / 17»: no respetar la distancia en el tiro libre / saque de banda / saque de esquina. Regla 14: finta tras la carrera en el penalti.',
@@ -1233,7 +1289,8 @@ function renderActa(){
 }
 function leerBorradorActa(id){ const b = leerJSON('f11_acta_borrador', {}) || {}; return b[id] || {textos: {}, inicio: Date.now()}; }
 function enunciadoActa(s){
-  return '<div class="explicacion-box" style="margin-bottom:12px;"><strong>' + s.local + ' (local) – ' + s.visitante + ' (visitante). Hora fijada: ' + s.hora + '.</strong><ul style="margin:8px 0 0;padding-left:18px;">' + s.hechos.map(h => '<li>' + h + '</li>').join('') + '</ul></div>';
+  const pt = PORTADA_ACTA[s.id] || ['', '', ''];
+  return '<div class="explicacion-box" style="margin-bottom:12px;"><strong>' + s.local + ' (local) – ' + s.visitante + ' (visitante). Hora fijada: ' + s.hora + '.</strong><br>Partido del ' + pt[0] + ', en ' + pt[1] + ' (' + pt[2] + ').<ul style="margin:8px 0 0;padding-left:18px;">' + s.hechos.map(h => '<li>' + h + '</li>').join('') + '</ul></div>';
 }
 function escribirActa(id){
   const s = SUPUESTOS_ACTA.find(x => x.id === id); if(!s) return;
@@ -1241,14 +1298,20 @@ function escribirActa(id){
   // si el tiempo ya se había agotado en otro momento, se vuelve a contar desde cero con lo escrito
   if(Date.now() - numeroSeguro(b.inicio) >= ACTA_MINUTOS * 60000) b.inicio = Date.now();
   const jugadas = jugadasDeActa(b);
+  if(b.textos.v && !b.textos.v1){ b.textos.v1 = b.textos.v; delete b.textos.v; }
   _acta = {s: s, b: b};
   const guardar = () => { const m = leerJSON('f11_acta_borrador', {}) || {}; m[id] = b; try{ localStorage.setItem('f11_acta_borrador', JSON.stringify(m)); }catch(e){} };
   guardar();
   const area = (k, t, filas) => '<label for="ac_' + k + '">' + t + '</label><textarea id="ac_' + k + '" data-ap="' + k + '" rows="' + filas + '" spellcheck="false" style="width:100%;box-sizing:border-box;">' + escHtml(String(b.textos[k] || '')) + '</textarea>';
   if(!pintarSeccion('<div id="acReloj" style="position:sticky;top:0;z-index:5;background:var(--primary);color:#fff;border-radius:8px;padding:6px 10px;margin-bottom:8px;text-align:center;font-weight:700;"></div>' +
     '<div class="card"><h2>' + s.titulo + '</h2>' + enunciadoActa(s) +
-    APARTADOS_ACTA.filter(a => a[0] !== 'v').map(([k, t]) => area(k, t, 3)).join('') +
-    '<h3>Jugadas</h3><div class="explicacion-box"><ol style="margin:0;padding-left:18px;">' + jugadas.map(j => '<li>' + j[0] + '</li>').join('') + '</ol></div>' + area('v', 'Redacción de las 5 jugadas', 10) +
+    APARTADOS_ACTA.map(([k, t]) => {
+      const pag = PAGINAS_ACTA[k] ? '<h3 style="margin:18px 0 4px;border-bottom:2px solid currentColor;">' + PAGINAS_ACTA[k] + '</h3>' : '';
+      if(k === 'portada') return pag + CAMPOS_PORTADA.map(([c, l]) => '<label for="ac_' + c + '">' + l + '</label><input type="text" id="ac_' + c + '" data-ap="' + c + '" value="' + escHtml(String(b.textos[c] || '')) + '" style="width:100%;box-sizing:border-box;">').join('');
+      if(/^v\d$/.test(k)) return pag + '<div class="explicacion-box" style="margin-top:8px;">' + jugadas[Number(k[1]) - 1][0].replace(/local/g, 'del equipo ' + (k[1] % 2 ? 'rojo' : 'blanco')).replace(/visitante/g, 'del equipo ' + (k[1] % 2 ? 'negro' : 'azul')) + '</div>' + area(k, t, 3);
+      const ayuda = {sust: 'El jugador __ sustituye a __, min. __ (por equipo)', goles: 'El jugador con dorsal nº __ marcó gol en el minuto __ (por equipo)', tarjetas: 'Jugador con dorsal nº __ fue amonestado/expulsado en el minuto __ (por equipo)'}[k];
+      return pag + area(k, t, k === 'tarjetas' || k === '1A' || k === '1B' ? 4 : 3).replace('spellcheck="false"', 'spellcheck="false"' + (ayuda ? ' placeholder="' + ayuda + '"' : ''));
+    }).join('') +
     '<button type="button" class="btn-primary" id="acCorregir" style="width:100%;margin-top:12px;">CORREGIR</button></div>')) return;
   app.querySelectorAll('[data-ap]').forEach(a => a.addEventListener('input', () => { b.textos[a.dataset.ap] = a.value; guardar(); }));
   document.getElementById('acCorregir').addEventListener('click', () => corregirActa());
@@ -1267,21 +1330,27 @@ function escribirActa(id){
 function corregirActa(){
   const {s, b} = _acta;
   const minutos = Math.min(ACTA_MINUTOS, Math.max(1, Math.round((Date.now() - numeroSeguro(b.inicio)) / 60000)));
-  const base = Object.assign({}, s.modelo, {v: jugadasDeActa(b).map(j => j[1].replace('{L}', s.local).replace('{V}', s.visitante))}), modelo = {};
-  Object.keys(base).forEach(k => { modelo[k] = base[k].map(conDon); });
-  const texto = k => String(b.textos[k] || '').trim(), avisos = [];
+  const modelo = modeloActa(s, jugadasDeActa(b));
+  const texto = k => k === 'portada' ? CAMPOS_PORTADA.map(([c, l]) => String(b.textos[c] || '').trim() ? l + ': ' + String(b.textos[c]).trim() : '').filter(Boolean).join('\n') : String(b.textos[k] || '').trim(), avisos = [];
+  const videos = [1, 2, 3, 4, 5].map(n => texto('v' + n));
+  const pt = PORTADA_ACTA[s.id];
+  if(pt && texto('p_fecha') && !texto('p_fecha').includes(pt[0].split(' ')[0])) avisos.push('La fecha de la portada no es la del partido (' + pt[0] + '): no pongas la del examen.');
   if(modelo['5'] && !texto('5')) avisos.push('Otras observaciones está vacío y el modelo lo pide: un retraso va también ahí.');
-  if(texto('v') && (texto('v').match(/minuto/gi) || []).length < 5) avisos.push('En los vídeos no aparece «minuto» cinco veces: ¿has puesto el minuto en todas?');
-  if(texto('v') && (texto('v').match(/D\./g) || []).length < 5) avisos.push('En los vídeos falta «D. xxx» en alguna jugada.');
+  const vacios = videos.map((v, n) => v ? 0 : n + 1).filter(Boolean);
+  if(vacios.length) avisos.push('VIDEO ' + vacios.join(', ') + ' en blanco: cada vídeo vale 0,4, no dejes ninguno.');
+  const sinMin = videos.map((v, n) => v && !/minuto/i.test(v) ? n + 1 : 0).filter(Boolean);
+  if(sinMin.length) avisos.push('Sin el minuto en VIDEO ' + sinMin.join(', ') + '.');
+  const sinDon = videos.map((v, n) => v && !/D\./.test(v) ? n + 1 : 0).filter(Boolean);
+  if(sinDon.length) avisos.push('Falta «D. xxx» en VIDEO ' + sinDon.join(', ') + '.');
   if(/peligro su integridad|fuerza excesiva/i.test(texto('1A') + texto('2A'))) avisos.push('Has escrito «integridad física» o «fuerza excesiva» en amonestaciones: eso siempre es expulsión.');
   const puntos = k => PUNTOS_ACTA[k] || 0;
   if(!pintarSeccion('<div class="card"><h2>Corrección · ' + s.titulo + '</h2><div class="info-text">Marca cada frase del modelo que tengas bien: quién, dorsal, equipo, minuto, motivo y en su apartado. Las tildes también cuentan. Al lado de cada apartado ves lo que vale en la planilla.</div>' +
     avisos.map(a => '<div class="error-box" style="margin-top:8px;">⚠ ' + a + '</div>').join('') +
     (s.trampas ? '<details style="margin:10px 0;"><summary><strong>Trampas de este supuesto</strong></summary><ul style="padding-left:18px;">' + s.trampas.map(t => '<li>' + t + '</li>').join('') + '</ul></details>' : '') + enunciadoActa(s) +
     APARTADOS_ACTA.map(([k, t]) => {
-      const tuyo = String(b.textos[k] || '').trim(), mod = modelo[k] || [];
+      const tuyo = texto(k), mod = modelo[k] || [];
       if(!tuyo && !mod.length) return '';
-      return '<div class="review-item"><div class="tag">' + t + (puntos(k) ? ' · ' + fmt(puntos(k), 2) + ' cada una' : ' · no puntúa') + '</div><div class="info-text">Lo tuyo:</div><div style="white-space:pre-wrap;">' + (escHtml(tuyo) || '<em>en blanco</em>') + '</div>' +
+      return (PAGINAS_ACTA[k] ? '<h3 style="margin:18px 0 4px;">' + PAGINAS_ACTA[k] + '</h3>' : '') + '<div class="review-item"><div class="tag">' + t + (puntos(k) ? ' · ' + fmt(puntos(k), 2) + ' cada una' : ' · no puntúa') + '</div><div class="info-text">Lo tuyo:</div><div style="white-space:pre-wrap;">' + (escHtml(tuyo) || '<em>en blanco</em>') + '</div>' +
         (mod.length ? '<div class="info-text" style="margin-top:8px;">Modelo:</div>' + mod.map(f => '<label class="nivel-opt"><input type="checkbox" class="acBien" data-p="' + puntos(k) + '"><span>' + f + '</span></label>').join('')
           : '<div class="error-box" style="margin-top:8px;">En el modelo este apartado va en blanco: revisa si iba en otro.</div>') + '</div>';
     }).join('') +
@@ -1299,7 +1368,7 @@ function corregirActa(){
 // Formato descrito por el usuario: 15 de faltas y 5 de fuera de juego. Cada jugada, dos columnas; solo cuenta
 // si se aciertan las dos. 0,9 puntos por jugada (18 en total, comunicado 8). Los clips no están en la app.
 const VIDEO_FALTAS = 15, VIDEO_FUERAS = 5, VIDEO_PUNTOS = 0.9;
-const COL_FALTA = [['No falta','Libre directo','Libre indirecto','Penalti'], ['No tarjeta','Amarilla','Roja']];
+const COL_FALTA = [['No falta','Libre directo','Libre indirecto','Penalti'], ['Sin tarjeta','Amarilla','Roja']];
 const COL_FUERA = [['No fuera de juego','Fuera de juego'], ['Interferir en el juego','Interferir en un contrario','Ganar ventaja']];
 const CRITERIOS_VIDEO = ['¿Hay infracción? Fuera de juego, mano, falta o nada.','¿Cómo se reanuda? Libre directo, indirecto o penalti.',
   'Intensidad: imprudente, sin tarjeta; temeraria, amarilla; fuerza excesiva o poner en peligro al rival, roja.',
@@ -1324,13 +1393,41 @@ function textoRespuesta(clase, r){
   if(!completa(clase, r)) return 'sin contestar';
   return c[0][r[0]] + (clase === 'o' && r[0] === 0 ? '' : ' · ' + c[1][r[1]]);
 }
+// Letras oficiales de la hoja. Los índices guardados no cambian: en fuera de juego el índice 1 es «A · Fuera de juego» y el 0 «B · No fuera de juego».
+const LETRAS_COL = {f: [['A','B','C','D'], ['E','F','G']], o: [['B','A'], ['E','F','G']]};
+const ordenCol = (clase, col) => clase === 'o' && col === 0 ? [1, 0] : c0(clase, col);
+function c0(clase, col){ return columnasDe(clase)[col].map((_, k) => k); }
+// «B-G», «A-E», «B» (no fuera de juego) o «—» sin contestar
+function codigoRespuesta(clase, r){
+  if(!completa(clase, r)) return '—';
+  const L = LETRAS_COL[clase];
+  return L[0][r[0]] + (clase === 'o' && r[0] === 0 ? '' : '-' + L[1][r[1]]);
+}
+function conCodigo(clase, r){ return completa(clase, r) ? '<strong>' + codigoRespuesta(clase, r) + '</strong> (' + textoRespuesta(clase, r) + ')' : 'sin contestar'; }
+// Recuadro gris de configuración, igual que el de la hoja oficial
+function configHojaHtml(){
+  const op = (l, t) => '<div class="hoja-op"><b>' + l + '</b><span>' + t + '</span></div>';
+  const grupo = (tit, a, b) => '<div><h4>' + tit + '</h4>' + a.map(x => op(x[0], x[1])).join('') + '<div style="height:4px;"></div>' + b.map(x => op(x[0], x[1])).join('') + '</div>';
+  const caja = '<div class="hoja-config">' +
+    grupo('CONFIGURACIÓN PREGUNTAS 1 - 15', [['A','NO FALTA'],['B','LIBRE DIRECTO'],['C','LIBRE INDIRECTO'],['D','PENALTI']], [['E','SIN TARJETA'],['F','TARJETA AMARILLA'],['G','TARJETA ROJA']]) +
+    grupo('CONFIGURACIÓN PREGUNTAS 16 - 20', [['A','FUERA DE JUEGO'],['B','NO FUERA DE JUEGO']], [['E','INTERFERIR EN EL JUEGO'],['F','INTERFERIR EN UN CONTRARIO'],['G','GANAR VENTAJA']]) + '</div>';
+  return '<details class="hoja-conf-det" open><summary>Configuración de las respuestas</summary>' + caja + '</details>';
+}
+// Hoja de resultados como la oficial. filas = [{ok, mia, buena}] ya en código de letras
+function hojaOficialHtml(titulo, aciertos, total, puntos, decimales, filas, configuracion){
+  return '<div class="hoja-oficial"><div class="hoja-cab"><span>F11 - ASCENSOS · ' + titulo + '</span><span>' + new Date().toLocaleDateString('es-ES') + '</span></div>' +
+    '<div class="hoja-sub">Hoja de respuestas · formato del examen</div>' +
+    '<div class="hoja-nota">' + aciertos + '/' + total + ' aciertos | ' + fmt(puntos, decimales) + ' puntos</div>' + (configuracion || '') +
+    '<table class="hoja-tabla"><thead><tr><th>Nº Pregunta</th><th>Respuesta</th><th>Correcta</th></tr></thead><tbody>' +
+    filas.map((f, i) => '<tr class="' + (f.ok ? 'hoja-ok' : 'hoja-mal') + '"><td>' + (i + 1) + '</td><td>' + f.mia + '</td><td>' + f.buena + '</td></tr>').join('') + '</tbody></table></div>';
+}
 // Dos columnas del mismo tamaño y con todas las opciones siempre a la vista.
 const TITULOS_COL = {f: ['Decisión técnica', 'Decisión disciplinaria'], o: ['Fuera de juego', 'Tipo']};
 function filaRespuesta(clave, clase, r){
   const c = columnasDe(clase);
   const columna = col => '<div style="display:flex;flex-direction:column;min-width:0;"><div class="info-text" style="text-align:center;margin-bottom:4px;">' + TITULOS_COL[clase][col] + '</div>' +
     '<div class="toggle-config" style="flex-direction:column;flex:1;' + (clase === 'o' && col === 1 && r && r[0] === 0 ? 'opacity:.4;' : '') + '">' +
-    c[col].map((t, k) => '<button type="button" data-fila="' + clave + '" data-col="' + col + '" data-val="' + k + '" class="' + (r && r[col] === k ? 'active' : '') + '" style="flex:1;width:100%;min-height:44px;">' + t + '</button>').join('') + '</div></div>';
+    ordenCol(clase, col).map(k => '<button type="button" data-fila="' + clave + '" data-col="' + col + '" data-val="' + k + '" class="' + (r && r[col] === k ? 'active' : '') + '" style="flex:1;width:100%;min-height:44px;">' + LETRAS_COL[clase][col][k] + ' · ' + c[col][k] + '</button>').join('') + '</div></div>';
   return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' + columna(0) + columna(1) + '</div>';
 }
 // marcar un tipo ya implica «fuera de juego»; marcar «no fuera de juego» quita el tipo
@@ -1362,7 +1459,7 @@ function renderVideo(){
     (faltas.length ? '<div class="stat-row"><span>En faltas, fallos en la decisión técnica</span><span><strong>' + faltas.filter(j => j.mia[0] !== j.ok[0]).length + '</strong></span></div>' +
       '<div class="stat-row"><span>En faltas, fallos en la disciplinaria</span><span><strong>' + faltas.filter(j => j.mia[1] !== j.ok[1]).length + '</strong></span></div>' : '');
   const lista = jugadas.slice(0, 40).map(j => '<div class="review-item"><div class="tag">' + fechaCorta(j.t) + ' · ' + (j.c === 'f' ? 'Falta' : 'Fuera de juego') + '</div>' + (j.q ? '<div>' + escHtml(String(j.q)) + '</div>' : '') +
-    '<div class="info-text">Pusiste: ' + textoRespuesta(j.c, j.mia) + '<br>Correcta: <strong>' + textoRespuesta(j.c, j.ok) + '</strong></div>' +
+    '<div class="info-text">Pusiste: ' + conCodigo(j.c, j.mia) + '<br>Correcta: ' + conCodigo(j.c, j.ok) + '</div>' +
     '<button type="button" class="btn-outline btn-reporte" data-borrar="' + j.id + '">🗑 Borrar</button></div>').join('') || '<div class="info-text">Todavía no hay jugadas apuntadas.</div>';
   const enCurso = leerJSON('f11_video_hoja', null);
   if(!pintarSeccion('<div class="card"><h2>🎬 Hoja de examen</h2><div class="info-text">' + VIDEO_FALTAS + ' jugadas de faltas y ' + VIDEO_FUERAS + ' de fuera de juego. En cada una cuentan las dos columnas: o aciertas las dos o no puntúa. Los vídeos los pones tú.</div>' +
@@ -1467,7 +1564,7 @@ function entrenarVideo(){
     }
     const i = tanda[pos], j = JUGADAS_VIDEO[i], resp = {};
     if(!pintarSeccion('<div class="card"><div class="tag">Jugada ' + (pos + 1) + ' de ' + tanda.length + ' · ' + (j.c === 'f' ? 'Falta' : 'Fuera de juego') + '</div>' +
-      '<div class="explicacion-box" style="margin:10px 0;">' + j.t + '</div><div data-caja="e">' + filaRespuesta('e', j.c, null) + '</div>' +
+      '<div class="explicacion-box" style="margin:10px 0;">' + j.t + '</div>' + configHojaHtml().replace(' open>', '>') + '<div data-caja="e">' + filaRespuesta('e', j.c, null) + '</div>' +
       '<div id="veSol"></div><button type="button" class="btn-primary" id="veOk" style="width:100%;margin-top:12px;">COMPROBAR</button></div>')) return;
     activarFilas(resp, () => j.c);
     document.getElementById('veOk').addEventListener('click', function(){
@@ -1478,7 +1575,7 @@ function entrenarVideo(){
       guardarJSON('f11_video_entreno', f);
       guardarEnMapa('f11_video', nuevoId(), {v: 2, c: j.c, q: 'Entreno: ' + j.tema, mia: resp.e, ok: j.r});
       app.querySelectorAll('[data-caja="e"] button').forEach(b => b.disabled = true);
-      document.getElementById('veSol').innerHTML = '<div class="' + (ok ? 'explicacion-box' : 'error-box') + '" style="margin-top:10px;"><strong>' + (ok ? '✔ Bien' : '✘ Era: ' + textoRespuesta(j.c, j.r)) + '</strong><br>' + j.x + '</div>';
+      document.getElementById('veSol').innerHTML = '<div class="' + (ok ? 'explicacion-box' : 'error-box') + '" style="margin-top:10px;"><strong>' + (ok ? '✔ Bien' : '✘ Era: ' + codigoRespuesta(j.c, j.r) + ' (' + textoRespuesta(j.c, j.r) + ')') + (ok ? ' · ' + codigoRespuesta(j.c, j.r) : '') + '</strong><br>' + j.x + '</div>';
       this.dataset.hecho = '1'; this.textContent = pos + 1 < tanda.length ? 'SIGUIENTE' : 'VER RESULTADO';
     });
   };
@@ -1493,7 +1590,7 @@ function pintarHoja(){
     return (i === 0 ? '<h3>Faltas</h3>' : (i === VIDEO_FALTAS ? '<h3>Fuera de juego</h3>' : '')) +
       '<div class="review-item"><div class="tag">Jugada ' + (i + 1) + (corrigiendo ? ' · pusiste: ' + textoRespuesta(clase, h.mias[i]) : '') + '</div><div data-caja="' + i + '">' + filaRespuesta(i, clase, resp[i]) + '</div></div>';
   }).join('');
-  if(!pintarSeccion('<div class="card"><h2>' + (corrigiendo ? 'Marca las correctas' : 'Tus respuestas') + '</h2>' + filas +
+  if(!pintarSeccion('<div class="card"><h2>' + (corrigiendo ? 'Marca las correctas' : 'Tus respuestas') + '</h2>' + configHojaHtml().replace(' open>', '>') + filas +
     '<div class="info-text" id="vFaltan"></div><button type="button" class="btn-primary" id="vSeguir" style="width:100%;">' + (corrigiendo ? 'VER NOTA' : 'YA ESTÁ: CORREGIR') + '</button>' +
     '<button type="button" class="btn-outline" id="vTirar" style="width:100%;margin-top:8px;">DESCARTAR HOJA</button></div>')) return;
   const total = VIDEO_FALTAS + VIDEO_FUERAS;
@@ -1517,8 +1614,11 @@ function terminarHoja(h){
   }
   guardarEnMapa('f11_video', nuevoId() + 'h', {v: 2, c: 'h', n: n});
   guardarHoja(null);
-  pintarSeccion('<div class="card"><h2>' + n + ' / ' + total + ' · ' + fmt(n * VIDEO_PUNTOS, 1) + ' de 18 puntos</h2>' +
-    (mal.map(i => '<div class="review-item"><div class="tag">Jugada ' + (i + 1) + '</div><div class="info-text">Pusiste: ' + textoRespuesta(claseJugada(i), h.mias[i]) + '<br>Correcta: <strong>' + textoRespuesta(claseJugada(i), h.buenas[i]) + '</strong></div></div>').join('') || '<div class="info-text">Todas bien.</div>') +
+  const filas = Array.from({length: total}, (_, i) => {
+    const c = claseJugada(i);
+    return {ok: !mal.includes(i), mia: codigoRespuesta(c, h.mias[i]), buena: codigoRespuesta(c, h.buenas[i])};
+  });
+  pintarSeccion('<div class="card">' + hojaOficialHtml('JUGADAS VIDEO', n, total, n * VIDEO_PUNTOS, 1, filas, configHojaHtml()) +
     '<button type="button" class="btn-primary" id="vVolver" style="width:100%;">VOLVER A VÍDEO</button></div>');
   document.getElementById('vVolver').addEventListener('click', renderVideo);
 }
@@ -1740,7 +1840,7 @@ function renderPsico(){
   document.getElementById('pSeg').addEventListener('change', ev => guardarJSON('f11_psico_seg', Number(ev.target.value)));
   document.getElementById('pModo').addEventListener('change', ev => guardarJSON('f11_psico_modo', ev.target.value));
   document.getElementById('pEmpezar').addEventListener('click', () => {
-    _psico = {i: 0, foto: 0, q: 0, aciertos: 0, nivel: nivelPsico(), modo: modoPsico(), tipos: {}, seg: segundosPsico(), fotos: repartoPsico(), falladas: []};
+    _psico = {i: 0, foto: 0, q: 0, aciertos: 0, nivel: nivelPsico(), modo: modoPsico(), tipos: {}, seg: segundosPsico(), fotos: repartoPsico(), falladas: [], hoja: []};
     // en el modo examen se ven las cuatro imágenes y después se responden las 20 preguntas seguidas
     if(_psico.modo === 'examen') _psico.lista = _psico.fotos.reduce((l, f) => l.concat(f.preguntas.map(q => ({q: q, foto: f}))), []);
     mostrarFotoPsico();
@@ -1778,6 +1878,7 @@ function mostrarPreguntaPsico(){
   app.querySelectorAll('[data-op]').forEach(b => b.addEventListener('click', () => {
     const dada = q.opciones[Number(b.dataset.op)];
     const t = e.tipos[q.tipo] || (e.tipos[q.tipo] = {ok: 0, total: 0}); t.total++; if(dada === q.buena) t.ok++;
+    e.hoja.push({mia: 'ABCD'.charAt(Number(b.dataset.op)), buena: 'ABCD'.charAt(q.opciones.indexOf(q.buena)), ok: dada === q.buena});
     if(dada === q.buena) e.aciertos++; else e.falladas.push({texto: q.texto, dada: dada, buena: q.buena, src: foto.src, svg: foto.svg});
     e.i++; e.q++;
     if(e.lista){ if(e.i < e.lista.length) mostrarPreguntaPsico(); else terminarPsico(); return; }
@@ -1789,7 +1890,7 @@ function mostrarPreguntaPsico(){
 function terminarPsico(){
   const e = _psico;
   guardarEnMapa('f11_psico', nuevoId(), e.modo === 'examen' ? {n: e.aciertos, nv: e.nivel, md: 'examen'} : {n: e.aciertos, nv: e.nivel});
-  pintarSeccion('<div class="card"><h2>Resultado: ' + e.aciertos + ' / ' + PSICO_PREGUNTAS + ' · ' + fmt(e.aciertos * 0.05) + ' de 1</h2>' +
+  pintarSeccion('<div class="card">' + hojaOficialHtml('PSICOTECNICO', e.aciertos, PSICO_PREGUNTAS, e.aciertos * 0.05, 2, e.hoja || []) + '<h3>Desglose por tipos</h3>' +
     Object.keys(e.tipos).map(k => '<div class="stat-row"><span>' + k + '</span><span><strong>' + e.tipos[k].ok + '/' + e.tipos[k].total + '</strong></span></div>').join('') +
     e.falladas.map(f => '<div class="review-item"><div>' + f.texto + '</div><div class="info-text">Pusiste ' + f.dada + ' · Era <strong>' + f.buena + '</strong></div><details><summary>Ver la imagen</summary>' + (f.svg || '<img src="' + f.src + '" alt="Foto de la pregunta" loading="lazy" style="width:100%;border-radius:8px;">') + '</details></div>').join('') +
     '<button type="button" class="btn-primary" id="pOtra" style="width:100%;margin-top:10px;">VOLVER</button></div>');
